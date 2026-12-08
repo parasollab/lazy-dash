@@ -4,3 +4,4 @@
 *.dae -text
 *.stl -text
 *.png binary
+*.gif binary

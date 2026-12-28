@@ -6,6 +6,14 @@ export const FORMAT = "lazydash.scene/1";
 // TaskParams defaults (Scene.h).
 export const DEFAULT_PARAMS = { robot_range: 1.5, handover_max_base_distance: 1.6, planning_padding: 0.01 };
 const BASE_CLEARANCE = 0.15; // UR5e base footprint diameter (m)
+/** Robot types and their joints, in the order of a configuration. The model is resources/<type>/<type>.urdf. */
+export const ROBOT_JOINTS = {
+  ur5e_hande: ["ur5e_shoulder_pan_joint", "ur5e_shoulder_lift_joint", "ur5e_elbow_joint",
+    "ur5e_wrist_1_joint", "ur5e_wrist_2_joint", "ur5e_wrist_3_joint"],
+  gantry_hande: ["joint_x", "joint_y", "joint_z"],
+};
+/** The type a robot is shown and checked as: its own, or the UR5e if there is no such type. */
+export const robotType = t => (ROBOT_JOINTS[t] ? t : "ur5e_hande");
 
 const isNum = v => typeof v === "number" && Number.isFinite(v);
 const isVec = (v, n = 3) => Array.isArray(v) && v.length === n && v.every(isNum);
@@ -56,7 +64,8 @@ export function checkScene(doc) {
   robots.forEach((r, i) => {
     const ref = { kind: "robot", index: i }, name = r?.name ?? `robot ${i}`;
     if (typeof r?.name !== "string") err(`Robot ${i}: name missing.`, ref); else unique(r.name, "Robot", ref);
-    if (r?.type !== "ur5e_hande") err(`${name}: type must be "ur5e_hande" (got ${JSON.stringify(r?.type)}).`, ref);
+    if (!ROBOT_JOINTS[r?.type]) err(`${name}: type must be one of ${Object.keys(ROBOT_JOINTS).join(", ")} (got ${JSON.stringify(r?.type)}).`, ref);
+    const dof = ROBOT_JOINTS[robotType(r?.type)].length;
     const pos = r?.base?.position, q = r?.base?.quaternion_xyzw;
     if (!isVec(pos)) return err(`${name}: base.position must be a 3-vector.`, ref);
     if (q != null) {
@@ -68,10 +77,10 @@ export function checkScene(doc) {
       }
     }
     const start = r?.start, lo = r?.joint_limits?.lower, hi = r?.joint_limits?.upper;
-    if (!isVec(start, 6)) err(`${name}: start must have 6 joint values.`, ref, pos);
-    if (!isVec(lo, 6) || !isVec(hi, 6)) err(`${name}: joint_limits.lower and .upper must have 6 values.`, ref, pos);
-    else if (isVec(start, 6)) {
-      for (let j = 0; j < 6; j++) {
+    if (!isVec(start, dof)) err(`${name}: start must have ${dof} joint values.`, ref, pos);
+    if (!isVec(lo, dof) || !isVec(hi, dof)) err(`${name}: joint_limits.lower and .upper must have ${dof} values.`, ref, pos);
+    else if (isVec(start, dof)) {
+      for (let j = 0; j < dof; j++) {
         if (lo[j] > hi[j]) err(`${name}: joint ${j + 1} lower limit is above the upper limit.`, ref, pos);
         else if (start[j] < lo[j] - 1e-9 || start[j] > hi[j] + 1e-9)
           err(`${name}: start joint ${j + 1} = ${start[j].toFixed(3)} is outside [${lo[j].toFixed(3)}, ${hi[j].toFixed(3)}].`, ref, pos);

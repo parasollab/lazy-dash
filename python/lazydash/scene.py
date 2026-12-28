@@ -20,7 +20,12 @@ JOINT_LIMITS = {
     "paper": {"lower": [-math.pi] * 6, "upper": [math.pi] * 6},
     "ur5e": {"lower": [-2 * math.pi] * 2 + [-math.pi] + [-2 * math.pi] * 3,
              "upper": [2 * math.pi] * 2 + [math.pi] + [2 * math.pi] * 3},
+    "gantry": {"lower": [0.1, -0.5, 0.0], "upper": [0.67, 0.5, 0.3]},  # x, y, z of the grasp centre (m)
 }
+
+# 3-axis gantry with the same Hand-e and an inspection tool (resources/gantry_hande).
+GANTRY_TYPE = "gantry_hande"
+GANTRY_HOME = [0.15, 0.0, 0.25]
 
 # 3.8 cm blocks; the collision sphere circumscribes the cube (0.019 * sqrt(3)).
 BLOCK_SIZE = 0.038
@@ -126,10 +131,11 @@ class Arm:
     base_yaw: float
     start: list[float] = field(default_factory=lambda: list(UR5E_HOME))
     joint_limits: str = "paper"  # key of JOINT_LIMITS
+    type: str = UR5E_TYPE
 
     def to_json(self) -> dict:
         return {
-            "type": UR5E_TYPE,
+            "type": self.type,
             "name": self.name,
             "base": {"position": [r(v) for v in self.base_position],
                      "quaternion_xyzw": [r(v) for v in yaw_quaternion_xyzw(self.base_yaw)]},

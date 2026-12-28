@@ -30,4 +30,9 @@ std::shared_ptr<comotion::RobotModel> makeUr5e(const BasePose &base,
     return model;
 }
 
+std::shared_ptr<comotion::RobotModel> makeGantry(const BasePose &base, Ur5eGeometry geometry) {
+    const std::string stem = std::string(LAZYDASH_RESOURCE_DIR) + "/gantry_hande/gantry_hande";
+    return makeUr5e(base, geometry, {stem + "_spherized.urdf", stem + ".urdf", stem + ".srdf"});
+}
+
 } // namespace lazydash

@@ -10,6 +10,7 @@ add_executable(lazydash_tests
   test_motion.cpp
   test_schedule.cpp
   test_result.cpp
+  test_lab.cpp
 )
 target_link_libraries(lazydash_tests PRIVATE lazydash nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 

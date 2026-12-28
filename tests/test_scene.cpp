@@ -19,7 +19,7 @@ const std::filesystem::path kScenes = std::filesystem::path(LAZYDASH_RESOURCE_DI
 std::vector<std::filesystem::path> sceneFiles() {
     std::vector<std::filesystem::path> files;
     for (const auto &dir : {kScenes / "generated", kScenes / "paper", kScenes / "extra" / "ring",
-                            kScenes / "extra" / "workcell"})
+                            kScenes / "extra" / "workcell", kScenes / "extra" / "lab"})
         for (const auto &e : std::filesystem::directory_iterator(dir))
             if (e.path().extension() == ".json")
                 files.push_back(e.path());
@@ -70,8 +70,10 @@ TEST_CASE("Every shipped scene loads and its start state is collision free") {
         const auto scene = lazydash::Scene::load(file.string());
         REQUIRE_FALSE(scene.arms.empty());
         REQUIRE_FALSE(scene.objects.empty());
-        // Two grasps; the Shelf-wall scenes add their quarter turns.
-        REQUIRE(scene.grasps.size() == (file.filename().string().find("shelf-wall") != std::string::npos ? 4u : 2u));
+        // Two grasps; the Shelf-wall scenes add their quarter turns, the Lab scenes the inspection tool.
+        const auto name = file.filename().string();
+        const bool four = name.find("shelf-wall") != std::string::npos || name.starts_with("lab-");
+        REQUIRE(scene.grasps.size() == (four ? 4u : 2u));
 
         CollisionChecker cc(CollisionChecker::Backend::Spheres);
         scene.applyObstacles(cc);

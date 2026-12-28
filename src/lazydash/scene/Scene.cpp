@@ -15,6 +15,7 @@ namespace {
 
 constexpr const char *kFormat = "lazydash.scene/1";
 constexpr const char *kUr5eType = "ur5e_hande";
+constexpr const char *kGantryType = "gantry_hande";
 
 Eigen::Vector3d vec3(const json &j) {
     return {j.at(0).get<double>(), j.at(1).get<double>(), j.at(2).get<double>()};
@@ -86,14 +87,15 @@ Scene Scene::parse(const std::string &json_text) {
         ArmSpec arm;
         arm.name = r.at("name").get<std::string>();
         arm.type = r.at("type").get<std::string>();
-        if (arm.type != kUr5eType)
+        if (arm.type != kUr5eType && arm.type != kGantryType)
             throw std::runtime_error("scene: unsupported robot type " + arm.type);
         arm.base = {vec3(r.at("base").at("position")), baseYaw(r.at("base"), arm.name)};
         arm.start = r.at("start").get<std::vector<double>>();
         arm.lower = r.at("joint_limits").at("lower").get<std::vector<double>>();
         arm.upper = r.at("joint_limits").at("upper").get<std::vector<double>>();
-        if (arm.start.size() != 6 || arm.lower.size() != 6 || arm.upper.size() != 6)
-            throw std::runtime_error("scene: " + arm.name + " needs 6 joint values");
+        const std::size_t joints = arm.type == kGantryType ? 3 : 6;
+        if (arm.start.size() != joints || arm.lower.size() != joints || arm.upper.size() != joints)
+            throw std::runtime_error("scene: " + arm.name + " needs " + std::to_string(joints) + " joint values");
         scene.arms.push_back(std::move(arm));
     }
 
@@ -155,7 +157,7 @@ std::vector<std::shared_ptr<comotion::RobotModel>>
 Scene::makeArms(Ur5eGeometry geometry) const {
     std::vector<std::shared_ptr<comotion::RobotModel>> out;
     for (const auto &arm : arms) {
-        out.push_back(makeUr5e(arm.base, geometry));
+        out.push_back(arm.type == kGantryType ? makeGantry(arm.base, geometry) : makeUr5e(arm.base, geometry));
         if (geometry == Ur5eGeometry::Spheres)
             out.back()->setCollisionPadding(params.planning_padding);
     }

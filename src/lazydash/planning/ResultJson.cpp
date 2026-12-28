@@ -1,7 +1,5 @@
 #include "lazydash/planning/ResultJson.h"
 
-#include "lazydash/robot/Ur5eModel.h"
-
 #include <nlohmann/json.hpp>
 
 #include <cmath>
@@ -82,14 +80,15 @@ std::string resultJson(const Scene &scene, const LazyDashResult &result, const s
     doc["obstacles"] = obstacles;
 
     json robots = json::array();
-    const auto names = makeUr5e({})->activeJointNames();
+    const auto models = scene.makeArms();
     for (std::size_t r = 0; r < scene.arms.size(); ++r) {
         const auto &arm = scene.arms[r];
+        const std::string urdf = urdf_path.empty() ? "resources/" + arm.type + "/" + arm.type + ".urdf" : urdf_path;
         json j = {{"name", arm.name},
-                  {"robot_type", "ur5e_hande"},
-                  {"urdf_path", urdf_path},
-                  {"visual_urdf_path", urdf_path},
-                  {"joint_names", names},
+                  {"robot_type", arm.type},
+                  {"urdf_path", urdf},
+                  {"visual_urdf_path", urdf},
+                  {"joint_names", models[r]->activeJointNames()},
                   {"base_pose", {{"position", {arm.base.position.x(), arm.base.position.y(), arm.base.position.z()}},
                                  {"quaternion_xyzw", quaternion(arm.base.yaw)}}}};
         j["path"] = r < result.robot_paths.size() ? pathJson(result.robot_paths[r], stride) : json::array({arm.start});

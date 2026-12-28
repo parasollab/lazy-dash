@@ -6,6 +6,8 @@
 #include <nlohmann/json.hpp>
 
 #include <filesystem>
+#include <string>
+#include <tuple>
 
 using namespace lazydash;
 
@@ -46,4 +48,18 @@ TEST_CASE("The result JSON has the viewer's robots, paths and obstacles, plus la
     CHECK(doc.at("lazydash").at("stats").at("success") == true);
     CHECK(doc.at("lazydash").at("stats").at("makespan") == 9);
     CHECK(doc.at("lazydash").at("task_plan").size() == 2);
+}
+
+TEST_CASE("Without a URDF path, the result names each robot type's own") {
+    for (const auto &[file, type, joints] :
+         {std::tuple{"generated/wall-2walls-4objects-s0.json", "ur5e_hande", 6u}, {"extra/lab/lab-2containers.json", "gantry_hande", 3u}}) {
+        const auto scene = Scene::load((std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / file).string());
+        const auto doc = nlohmann::json::parse(resultJson(scene, LazyDashResult{}, ""));
+        const auto &arm = doc.at("robots").at(0);
+        CHECK(arm.at("robot_type") == type);
+        CHECK(arm.at("joint_names").size() == joints);
+        const auto urdf = arm.at("urdf_path").get<std::string>();
+        CHECK(urdf == "resources/" + std::string(type) + "/" + type + ".urdf");
+        CHECK(std::filesystem::exists(std::filesystem::path(LAZYDASH_RESOURCE_DIR).parent_path() / urdf));
+    }
 }

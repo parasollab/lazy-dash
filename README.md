@@ -9,7 +9,8 @@
 A C++20 implementation of **Lazy-DaSH**, lazy hypergraph-based multi-robot
 task and motion planning, built on [CoMotion](https://github.com/parasollab/comotion).
 Several UR5e arms with Robotiq Hand-e grippers move blocks from start to goal
-poses by picks, places and handovers.
+poses by picks, places and handovers. The [Lab scenario](#lab-scenario) uses two
+3-axis gantries with the same gripper.
 
 [Project page](https://parasollab.github.io/research-pages/lazy-dash/) ·
 [Paper (T-RO 2026)](https://doi.org/10.1109/TRO.2026.3714647) ·
@@ -54,7 +55,8 @@ print(result.success, lazydash.stats(result)["makespan"])
 - `resources/scenes/paper/`: the paper's scenarios (Sorting, Wall, Shelf-wall,
   Stocking) with the paper's start and goal placements.
 - `resources/scenes/extra/`: scenarios the paper does not have (Ring,
-  Packing, Depalletize, Assembly).
+  Packing, Depalletize, Assembly), and small scenes of its
+  [Lab scenario](#lab-scenario).
 
 Run a suite on a multi-core Linux host (1800 s per solve; `JOBS` sets the
 number of parallel solves, default all cores):
@@ -80,8 +82,42 @@ cd ..
 python3 viewer/serve.py              # scene.html: mine/my-ring.json (flags unreachable objects); result.html: my-ring.json
 ```
 
-Generators: `sorting`, `wall`, `ring` and `workcell {packing,depalletize,assembly}`;
-add `--help` for their options.
+Generators: `sorting`, `wall`, `ring`, `workcell {packing,depalletize,assembly}`
+and `lab`; add `--help` for their options.
+
+## Lab scenario
+
+<p align="center">
+  <img src="docs/lab.gif" width="55%" alt="Two gantries take the lids off 44 containers, inspect the specimens and put the lids back">
+  <img src="docs/lab-closeup.gif" width="43%" alt="Close-up: each gantry parks a lid, lifts the specimen with its tool and puts the lid back">
+</p>
+
+Two 3-axis gantries inspect specimens in lidded containers (left: 4x speed,
+right: 1/3 speed). A gantry parks the lid in the sanitization zone, lifts the
+specimen out with its tool, puts it back, and returns the lid. The paper gives no
+dimensions, so the setup is ours:
+
+- **Robots**: `resources/gantry_hande/` (`"type": "gantry_hande"` in a scene file), a
+  gantry with the Hand-e gripper and an inspection tool 8 cm behind it. Its joint
+  values are the gripper's position from its base: x 0.1 to 0.67 m, y ±0.5 m,
+  z 0 to 0.3 m. The two face each other on the same rails and cannot pass each other.
+- **Containers**: up to 26 per gantry, on its own side of a 1.2 m x 1.2 m deck.
+- **Sanitization zone**: 52 parking spots in the middle, shared by both gantries.
+  The planner gives every lid a spot of its own, so a scene needs at least as many
+  spots as containers.
+
+Lids and specimens end where they start. To the planner, parking a lid is a
+move-out, and an inspection is a pick and place with the tool's own grasp.
+
+Scenes with 2, 4 and 6 containers are in `resources/scenes/extra/lab/`. The scene on
+the left has 44 and takes about two minutes to plan:
+
+```bash
+cd python
+uv run --no-project --with numpy python -m lazydash.scenarios lab --containers 44 -o ../resources/scenes/mine/lab-44.json
+cd ..
+./build/lazydash_solve resources/scenes/mine/lab-44.json --time-limit 1800 --out results/lab-44.json
+```
 
 ## Citation
 

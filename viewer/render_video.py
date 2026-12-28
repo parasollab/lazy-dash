@@ -79,8 +79,21 @@ def origin(elem):
     return transform(xyz, rpy_matrix(rpy))
 
 
+def primitive(visual):
+    """The box or cylinder of a URDF visual, in its own colour."""
+    box, cylinder = visual.find("geometry/box"), visual.find("geometry/cylinder")
+    if box is not None:
+        mesh = trimesh.creation.box([float(v) for v in box.get("size").split()])
+    else:
+        mesh = trimesh.creation.cylinder(radius=float(cylinder.get("radius")), height=float(cylinder.get("length")))
+    color = visual.find("material/color")
+    if color is not None:
+        mesh.visual.face_colors = [round(255 * float(v)) for v in color.get("rgba").split()]
+    return mesh
+
+
 class Urdf:
-    """Kinematic tree and visual meshes of a URDF (fixed and revolute joints)."""
+    """Kinematic tree and visual shapes of a URDF (fixed, revolute and prismatic joints)."""
 
     def __init__(self, path: Path):
         root = ET.parse(path).getroot()
@@ -98,6 +111,7 @@ class Urdf:
             for vis in link.findall("visual"):
                 mesh = vis.find("geometry/mesh")
                 if mesh is None:
+                    self.visuals.append((link.get("name"), origin(vis), [primitive(vis)]))
                     continue
                 scale = [float(v) for v in mesh.get("scale", "1 1 1").split()]
                 loaded = trimesh.load(path.parent / mesh.get("filename"), force="scene")
@@ -122,6 +136,8 @@ class Urdf:
                 t = poses[parent] @ o
                 if kind in ("revolute", "continuous"):
                     t = t @ transform(rot=axis_angle(axis, values.get(name, 0.0)))
+                elif kind == "prismatic":
+                    t = t @ transform(np.asarray(axis) * values.get(name, 0.0))
                 poses[child] = t
             if len(rest) == len(pending):
                 break
@@ -183,7 +199,7 @@ def main():
     if not makespan:
         makespan = max((len(r["path"]) - 1) * stride for r in result["robots"])
 
-    urdf = Urdf(ROOT / arms[0]["visual_urdf_path"])
+    urdfs = {p: Urdf(ROOT / p) for p in {a["visual_urdf_path"] for a in arms}}
     scene = pyrender.Scene(bg_color=[0.97, 0.97, 0.96, 1.0], ambient_light=[0.55, 0.55, 0.55])
 
     # Scenery: the boxes the scene approximated, else its primitives.
@@ -222,10 +238,11 @@ def main():
                 baseColorFactor=[0.8, 0.72, 0.6, 1.0])))
             pts.append(c)
 
-    # Floor.
+    # Floor: at z = 0, or just below the top of a deck that lies there.
+    ground = min([0.0] + [b["box"]["max"][2] - 0.01 for b in boxes])
     allp = np.array(pts)
     lo, hi = allp.min(0) - 0.6, allp.max(0) + 0.6
-    floor = trimesh.creation.box([hi[0] - lo[0], hi[1] - lo[1], 0.01], transform([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, -0.005]))
+    floor = trimesh.creation.box([hi[0] - lo[0], hi[1] - lo[1], 0.01], transform([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, ground - 0.005]))
     scene.add(pyrender.Mesh.from_trimesh(floor, material=pyrender.MetallicRoughnessMaterial(
         baseColorFactor=[0.90, 0.90, 0.88, 1.0], roughnessFactor=1.0)))
 
@@ -233,12 +250,13 @@ def main():
     arm_nodes = []
     for a in arms:
         nodes = []
+        urdf = urdfs[a["visual_urdf_path"]]
         for link, vis_o, meshes in urdf.visuals:
             node = scene.add(pyrender.Mesh.from_trimesh(meshes, smooth=False))
             nodes.append((link, vis_o, node))
         base = transform(a["base_pose"]["position"], quat_matrix(a["base_pose"]["quaternion_xyzw"]))
         names = a["joint_names"]
-        arm_nodes.append((a, base, names, nodes, times_of(len(a["path"]), stride, makespan)))
+        arm_nodes.append((a, urdf, base, names, nodes, times_of(len(a["path"]), stride, makespan)))
 
     # Blocks and goals.
     size = objects[0]["shape"]["size"] if objects else [0.038] * 3
@@ -302,7 +320,7 @@ def main():
     flanges = [None] * len(arms)
     for f in range(frames):
         t = makespan * (stills[f] if stills else f / (frames - 1))
-        for k, (a, base, names, nodes, times) in enumerate(arm_nodes):
+        for k, (a, urdf, base, names, nodes, times) in enumerate(arm_nodes):
             q = sample(a["path"], times, t)
             poses = urdf.fk(dict(zip(names, q)), base)
             for link, vis_o, node in nodes:

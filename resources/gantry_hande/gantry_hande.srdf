@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot name="gantry_hande">
+  <disable_collisions link1="beam_link" link2="carriage_link" reason="Never" />
+  <disable_collisions link1="beam_link" link2="column_link" reason="Never" />
+  <disable_collisions link1="beam_link" link2="left_finger" reason="Never" />
+  <disable_collisions link1="beam_link" link2="right_finger" reason="Never" />
+  <disable_collisions link1="beam_link" link2="robotiq_hande_base_link" reason="Never" />
+  <disable_collisions link1="beam_link" link2="tool_link" reason="Never" />
+  <disable_collisions link1="carriage_link" link2="column_link" reason="Never" />
+  <disable_collisions link1="carriage_link" link2="left_finger" reason="Never" />
+  <disable_collisions link1="carriage_link" link2="right_finger" reason="Never" />
+  <disable_collisions link1="carriage_link" link2="robotiq_hande_base_link" reason="Never" />
+  <disable_collisions link1="carriage_link" link2="tool_link" reason="Never" />
+  <disable_collisions link1="column_link" link2="left_finger" reason="Never" />
+  <disable_collisions link1="column_link" link2="right_finger" reason="Never" />
+  <disable_collisions link1="column_link" link2="robotiq_hande_base_link" reason="Never" />
+  <disable_collisions link1="column_link" link2="tool_link" reason="Never" />
+  <disable_collisions link1="left_finger" link2="right_finger" reason="Never" />
+  <disable_collisions link1="left_finger" link2="robotiq_hande_base_link" reason="Never" />
+  <disable_collisions link1="left_finger" link2="tool_link" reason="Never" />
+  <disable_collisions link1="right_finger" link2="robotiq_hande_base_link" reason="Never" />
+  <disable_collisions link1="right_finger" link2="tool_link" reason="Never" />
+  <disable_collisions link1="robotiq_hande_base_link" link2="tool_link" reason="Never" />
+</robot>

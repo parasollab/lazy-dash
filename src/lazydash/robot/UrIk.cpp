@@ -40,22 +40,24 @@ bool safeAcos(double c, double &out) {
 
 UrIk::UrIk(std::shared_ptr<const comotion::RobotModel> arm, UrDh dh)
     : arm_(std::move(arm)), dh_(dh) {
-    if (arm_->numJoints() != 6)
-        throw std::invalid_argument("UrIk: expected a 6-joint UR arm");
+    if (arm_->numJoints() != 6 && arm_->numJoints() != 3)
+        throw std::invalid_argument("UrIk: expected a 6-joint UR arm or a 3-axis gantry");
+    for (int i = 0; i < arm_->numJoints(); ++i) {
+        lower_.push_back(arm_->jointLower(i));
+        upper_.push_back(arm_->jointUpper(i));
+    }
+    if (arm_->numJoints() == 3)
+        return;
     const int base = arm_->linkIndex("base");
     if (base < 0)
         throw std::invalid_argument("UrIk: the model has no `base` link");
     world_T_base_ = asIsometry(
         arm_->getLinkTransforms(std::vector<double>(6, 0.0))[static_cast<std::size_t>(base)]);
-    for (int i = 0; i < 6; ++i) {
-        lower_.push_back(arm_->jointLower(i));
-        upper_.push_back(arm_->jointUpper(i));
-    }
 }
 
 void UrIk::setJointLimits(std::vector<double> lower, std::vector<double> upper) {
-    if (lower.size() != 6 || upper.size() != 6)
-        throw std::invalid_argument("UrIk: limits need 6 entries");
+    if (lower.size() != lower_.size() || upper.size() != upper_.size())
+        throw std::invalid_argument("UrIk: limits need one entry per joint");
     lower_ = std::move(lower);
     upper_ = std::move(upper);
 }
@@ -81,9 +83,29 @@ Eigen::Isometry3d UrIk::toolToLink(const std::string &link) const {
     return linkPose(zero, "tool0").inverse() * linkPose(zero, link);
 }
 
+std::vector<std::vector<double>> UrIk::solveGantry(const Eigen::Isometry3d &world_T_link,
+                                                   const std::string &link) const {
+    const Eigen::Isometry3d at_zero = linkPose({0.0, 0.0, 0.0}, link);
+    if (!at_zero.linear().isApprox(world_T_link.linear(), 1e-3))
+        return {};
+    Eigen::Matrix3d axes; // the link's motion per joint
+    for (int i = 0; i < 3; ++i) {
+        std::vector<double> unit(3, 0.0);
+        unit[static_cast<std::size_t>(i)] = 1.0;
+        axes.col(i) = linkPose(unit, link).translation() - at_zero.translation();
+    }
+    const Eigen::Vector3d q = axes.inverse() * (world_T_link.translation() - at_zero.translation());
+    for (int i = 0; i < 3; ++i)
+        if (q[i] < lower_[static_cast<std::size_t>(i)] - 1e-9 || q[i] > upper_[static_cast<std::size_t>(i)] + 1e-9)
+            return {};
+    return {{q.x(), q.y(), q.z()}};
+}
+
 std::vector<std::vector<double>> UrIk::solve(const Eigen::Isometry3d &world_T_link,
                                              const std::string &link,
                                              const std::vector<double> *reference) const {
+    if (arm_->numJoints() == 3)
+        return solveGantry(world_T_link, link);
     // Target of the DH chain: tool0 in the DH base frame.
     const Eigen::Isometry3d T =
         world_T_base_.inverse() * world_T_link * toolToLink(link).inverse();

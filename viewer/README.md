@@ -40,7 +40,7 @@ back under `resources/scenes/` after asking for the path (launcher only),
 otherwise downloads. Checks, clickable to show the item in the view and the
 editor:
 - schema as `Scene::parse` reads it (format, required fields, upright bases,
-  6 joint values, unique names);
+  joint values for the robot type, unique names);
 - a block start or goal inside an obstacle, or its collision sphere reaching
   into one;
 - overlapping blocks (`collision_radius`): starts, and goals of different

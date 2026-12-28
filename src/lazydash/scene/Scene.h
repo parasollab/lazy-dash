@@ -17,7 +17,7 @@ namespace lazydash {
 /// A manipulator of the scene.
 struct ArmSpec {
     std::string name;
-    std::string type; // "ur5e_hande"
+    std::string type; // "ur5e_hande" or "gantry_hande"
     BasePose base;
     std::vector<double> start;
     std::vector<double> lower, upper; // joint limits used for planning and IK

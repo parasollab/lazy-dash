@@ -3,9 +3,10 @@
 import * as THREE from "three";
 import { $, h, fmt, flash, initTheme, fileInput, dropFiles, fileSelect, fetchText, listFiles, query, setQuery,
   splitter, showTip, hideTip, clamp } from "./common/util.js";
-import { createView, obstacleGroup, boxGroup, blockMesh, goalMesh, armTemplate, makeArm, setJoints, rpyQuaternion,
+import { createView, obstacleGroup, boxGroup, blockMesh, goalMesh, armTemplates, makeArm, setJoints, rpyQuaternion,
   vec, clearGroup, GRIPPER_LINK } from "./common/view3d.js";
 import { createGantt } from "./common/gantt.js";
+import { robotType } from "./common/checks.js";
 
 initTheme($("theme"));
 const view = createView($("view"));
@@ -130,13 +131,14 @@ async function buildScene(frame) {
     for (const b of R.blocks) pts.push(b.path[0], b.path[b.path.length - 1]);
     view.frame(pts);
   }
-  let template;
-  try { template = await armTemplate(opts.model); }
+  let templates;
+  try { templates = await armTemplates(R.arms.map(a => a.raw.robot_type), opts.model); }
   catch (e) { return flash(`Arm model did not load: ${e.message}`); }
   if (my !== gen) return;
-  if (template.failedMeshes?.length) flash(`${template.failedMeshes.length} arm meshes did not load.`);
+  const failed = Object.values(templates).flatMap(t => t.failedMeshes || []).length;
+  if (failed) flash(`${failed} arm meshes did not load.`);
   R.arms.forEach((a, i) => {
-    a.model = makeArm(view, template, opts.model, a.raw.base_pose, `${a.raw.name} (r${i})`);
+    a.model = makeArm(view, templates[robotType(a.raw.robot_type)], opts.model, a.raw.base_pose, `${a.raw.name} (r${i})`);
     a.model.userData.pick.ref.index = i;
     a.grip = a.model.links[GRIPPER_LINK];
     a.flange = a.model.links.flange;

@@ -63,10 +63,7 @@ int main(int argc, char **argv) {
         for (const auto &line : result.log)
             std::cerr << line << "\n";
     std::cout << lazydash::statsJson(result) << std::endl;
-    if (!out.empty()) {
-        // The viewer serves the repository root; the URDF is found relative to it.
-        const std::string urdf = "resources/ur5e_hande/ur5e_hande.urdf";
-        std::ofstream(out) << lazydash::resultJson(scene, result, urdf, stride);
-    }
+    if (!out.empty()) // the viewer serves the repository root, where it finds the robots' URDFs
+        std::ofstream(out) << lazydash::resultJson(scene, result, "", stride);
     return result.success ? 0 : 1;
 }

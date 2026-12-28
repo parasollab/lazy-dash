@@ -1,17 +1,15 @@
 // three.js view shared by the scene and result viewers: Z-up world, orbit
 // camera, theme-aware colours, picking, obstacle / block / goal / region
-// builders and the UR5e + Hand-e model from the repository URDF.
+// builders and the robot models from the repository URDFs.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import URDFLoader from "urdf-loader";
 import { cssVar, repoUrl } from "./util.js";
+import { robotType } from "./checks.js";
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
-export const URDF = { mesh: "resources/ur5e_hande/ur5e_hande.urdf", spheres: "resources/ur5e_hande/ur5e_hande_spherized.urdf" };
 export const GRIPPER_LINK = "robotiq_hande_base_link"; // carries the objects (Ur5eModel.h)
-export const JOINTS = ["ur5e_shoulder_pan_joint", "ur5e_shoulder_lift_joint", "ur5e_elbow_joint",
-  "ur5e_wrist_1_joint", "ur5e_wrist_2_joint", "ur5e_wrist_3_joint"];
 // Block colours, as in viewer/render_video.py (red, green, blue, white by index).
 export const BLOCK_COLORS = [0xd91f1a, 0x1ab333, 0x1f40cc, 0xebebe6];
 
@@ -227,9 +225,16 @@ export function regionMesh(view, r) {
 
 /* ---------- arms ---------- */
 const templates = {};
-/** The arm model, loaded once per kind ("mesh" or "spheres"); resolves after every mesh loaded. */
-export function armTemplate(kind) {
-  templates[kind] ??= new Promise((resolve, reject) => {
+/** The arm models of these robot types, as {type: model}. Each is loaded once per kind ("mesh" or "spheres"). */
+export async function armTemplates(types, kind) {
+  const names = [...new Set(types.map(robotType))];
+  const models = await Promise.all(names.map(t => armTemplate(t, kind)));
+  return Object.fromEntries(names.map((t, i) => [t, models[i]]));
+}
+/** One arm model; resolves after every mesh loaded. */
+function armTemplate(type, kind) {
+  const url = `resources/${type}/${type}${kind === "spheres" ? "_spherized" : ""}.urdf`;
+  templates[url] ??= new Promise((resolve, reject) => {
     const manager = new THREE.LoadingManager();
     const failed = [];
     let robot;
@@ -238,9 +243,9 @@ export function armTemplate(kind) {
     const loader = new URDFLoader(manager);
     loader.parseVisual = kind === "mesh";
     loader.parseCollision = kind === "spheres";
-    loader.load(repoUrl(URDF[kind]), r => { robot = r; }, null, e => reject(e));
+    loader.load(repoUrl(url), r => { robot = r; }, null, e => reject(e));
   });
-  return templates[kind];
+  return templates[url];
 }
 
 /** A copy of the arm template at a base pose; spheres get a themed see-through material. */

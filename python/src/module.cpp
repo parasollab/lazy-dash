@@ -63,6 +63,6 @@ NB_MODULE(_core, m) {
         },
         nb::arg("scene"), nb::arg("params") = LazyDashParams{});
     m.def("result_json", &resultJson, nb::arg("scene"), nb::arg("result"),
-          nb::arg("urdf_path") = "resources/ur5e_hande/ur5e_hande.urdf", nb::arg("stride") = 1,
+          nb::arg("urdf_path") = "", nb::arg("stride") = 1,
           "CoMotion viewer result JSON of a run.");
 }

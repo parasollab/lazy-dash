@@ -10,6 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
+from lazydash.scenarios.lab import make_lab
 from lazydash.scenarios.ring import make_ring
 from lazydash.scenarios.sorting import make_sorting
 from lazydash.scenarios.wall import make_wall
@@ -23,12 +24,14 @@ GENERATED = [("sorting", a, n) for a in (4, 9, 16) for n in (4, 16, 40)] + \
 
 def extra_scenes():
     """The extra benchmark: (folder, scene). Ring cell with 6, 12 and 24 blocks;
-    bay walls, towers of 2 and 3, and their combinations; three workcells."""
+    bay walls, towers of 2 and 3, and their combinations; three workcells; Lab with
+    2, 4 and 6 containers."""
     rings = [make_ring(6, n) for n in (6, 12, 24)]
     rings += [make_ring(6, 12, bays=True), make_ring(6, 12, stack=2), make_ring(6, 12, bays=True, stack=2),
               make_ring(6, 18, stack=3), make_ring(6, 18, bays=True, stack=3)]
     cells = [make_packing(), make_depalletize(), make_assembly()]
-    return [("ring", s) for s in rings] + [("workcell", s) for s in cells]
+    labs = [make_lab(n) for n in (2, 4, 6)]
+    return [("ring", s) for s in rings] + [("workcell", s) for s in cells] + [("lab", s) for s in labs]
 
 
 def set_grasps(paths, grasp_set, out_dir):
@@ -84,6 +87,9 @@ def main():
     c.add_argument("--count", type=int, help="items (packing), boxes (depalletize) or stacks (assembly)")
     c.add_argument("--seed", type=int, default=0)
     c.add_argument("-o", "--out", type=Path, required=True)
+    b = sub.add_parser("lab", help="two gantries inspect specimens in lidded containers")
+    b.add_argument("--containers", type=int, default=4, help="up to 52, each with a lid and a specimen")
+    b.add_argument("-o", "--out", type=Path, required=True)
     t = sub.add_parser("set-grasps", help="copy scenes with another grasp set")
     t.add_argument("scenes", nargs="+", type=Path)
     t.add_argument("--set", choices=["faces"], default="faces")
@@ -107,6 +113,8 @@ def main():
         make = {"packing": make_packing, "depalletize": make_depalletize, "assembly": make_assembly}[args.kind]
         scene = make(seed=args.seed) if args.count is None else make(args.count, args.seed)
         print(scene.write(args.out))
+    elif args.cmd == "lab":
+        print(make_lab(args.containers).write(args.out))
     elif args.cmd == "set-grasps":
         set_grasps(args.scenes, args.set, args.out_dir)
     elif args.cmd == "extra":

@@ -43,4 +43,9 @@ std::shared_ptr<comotion::RobotModel>
 makeUr5e(const BasePose &base, Ur5eGeometry geometry = Ur5eGeometry::Spheres,
          const Ur5eResources &resources = Ur5eResources::defaults());
 
+/// Load a 3-axis gantry with the same Hand-e, and its link names, plus an inspection tool
+/// (resources/gantry_hande).
+std::shared_ptr<comotion::RobotModel>
+makeGantry(const BasePose &base, Ur5eGeometry geometry = Ur5eGeometry::Spheres);
+
 } // namespace lazydash

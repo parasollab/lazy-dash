@@ -3,9 +3,9 @@
 import * as THREE from "three";
 import { $, h, debounce, flash, initTheme, launcher, fileInput, dropFiles, fileSelect, fetchText,
   saveScene, query, setQuery, splitter, showTip, hideTip, clamp } from "./common/util.js";
-import { createView, obstacleGroup, boxGroup, boundsLines, blockMesh, goalMesh, regionMesh, armTemplate, makeArm,
-  setJoints, rpyQuaternion, vec, marker, clearGroup, JOINTS } from "./common/view3d.js";
-import { checkScene, DEFAULT_PARAMS } from "./common/checks.js";
+import { createView, obstacleGroup, boxGroup, boundsLines, blockMesh, goalMesh, regionMesh, armTemplates, makeArm,
+  setJoints, rpyQuaternion, vec, marker, clearGroup } from "./common/view3d.js";
+import { checkScene, DEFAULT_PARAMS, ROBOT_JOINTS, robotType } from "./common/checks.js";
 
 initTheme($("theme"));
 const view = createView($("view"));
@@ -145,18 +145,20 @@ async function render() {
   runChecks();
   view.requestRender();
   if (!robots.length) return;
-  let template;
-  try { template = await armTemplate(opts.model); }
+  let templates;
+  try { templates = await armTemplates(robots.map(r => r.type), opts.model); }
   catch (e) { return flash(`Arm model did not load: ${e.message}`); }
   if (my !== gen) return;
-  if (template.failedMeshes?.length) flash(`${template.failedMeshes.length} arm meshes did not load.`);
+  const failed = Object.values(templates).flatMap(t => t.failedMeshes || []).length;
+  if (failed) flash(`${failed} arm meshes did not load.`);
   (Array.isArray(d.robots) ? d.robots : []).forEach((r, i) => {
     if (!v3(r?.base?.position)) return;
     const q = Array.isArray(r.base.quaternion_xyzw) && r.base.quaternion_xyzw.length === 4 ? r.base.quaternion_xyzw : undefined;
-    const arm = makeArm(view, template, opts.model, { position: r.base.position, quaternion_xyzw: q },
+    const type = robotType(r.type);
+    const arm = makeArm(view, templates[type], opts.model, { position: r.base.position, quaternion_xyzw: q },
       `${r.name ?? "robot " + i} (base ${r.base.position.map(v => +v.toFixed(3)).join(", ")})`);
     arm.userData.pick.ref.index = i;
-    if (Array.isArray(r.start)) setJoints(arm, JOINTS, r.start.map(Number));
+    if (Array.isArray(r.start)) setJoints(arm, ROBOT_JOINTS[type], r.start.map(Number));
     content.add(arm);
   });
   view.requestRender();

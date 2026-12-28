@@ -16,7 +16,8 @@ struct UrDh {
 };
 
 /// Analytic 6-D inverse kinematics of a UR arm: up to 8 solutions (shoulder x wrist x
-/// elbow). Targets may name any link rigidly attached to `tool0`.
+/// elbow). Targets may name any link rigidly attached to `tool0`. An arm with three
+/// joints is taken as a 3-axis gantry, which has at most one solution for any link.
 class UrIk {
 public:
     explicit UrIk(std::shared_ptr<const comotion::RobotModel> arm, UrDh dh = UrDh::ur5e());
@@ -39,12 +40,15 @@ public:
     const comotion::RobotModel &arm() const { return *arm_; }
 
 private:
+    /// A gantry moves `link` without turning it: no solution if the target is turned.
+    std::vector<std::vector<double>> solveGantry(const Eigen::Isometry3d &world_T_link, const std::string &link) const;
+
     /// Fixed transform tool0 -> link.
     Eigen::Isometry3d toolToLink(const std::string &link) const;
 
     std::shared_ptr<const comotion::RobotModel> arm_;
     UrDh dh_;
-    Eigen::Isometry3d world_T_base_;
+    Eigen::Isometry3d world_T_base_ = Eigen::Isometry3d::Identity(); // DH base (UR only)
     std::vector<double> lower_, upper_;
 };
 

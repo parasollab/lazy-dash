@@ -13,6 +13,8 @@ The paper gives no dimensions; the layout is ours, one deck for up to 52 contain
 and specimens use a sphere inside the cube and 2 mm padding, as in the workcells: they rest
 on each other. The planner then does not see their corners, so the zone is a grid of spots
 and not one open area, and the gantries travel above everything on the deck.
+
+The cell can be repeated as modules in a grid. They do not reach into each other.
 """
 from __future__ import annotations
 
@@ -32,6 +34,7 @@ BASE, INNER, WALL = 0.031, 0.024, 0.008          # container: base height, inner
 ZONE = [(x, y) for y in ROWS for x in (-0.0825, -0.0275, 0.0275, 0.0825)]
 SPOT = 0.004                                     # half size of a spot: open fingers clear the lids next to it by 3 mm
 RAIL_Y, RAIL_TOP = 0.59, 0.51                    # the beams run 1 cm above the rails
+PITCH = (1.20, 1.60)                             # modules: deck to deck along the rails, with an aisle between rows
 
 
 def _from_above(name: str, link: str, depth: float, lift: float) -> dict:
@@ -56,30 +59,54 @@ def _container(scene: Scene, label: str, x: float, y: float, top: float):
     scene.add_board(f"{label}_yhi", (x - a, y + a, BASE), (x + a, y + b, top))
 
 
-def make_lab(num_containers: int = 4) -> Scene:
-    """Containers alternate between the two gantries; neither reaches the other's."""
+def make_lab(num_containers: int = 4, modules: tuple[int, int] = (1, 1)) -> Scene:
+    """Containers alternate between the two gantries; neither reaches the other's. `modules` is
+    the grid, (along the rails, rows), and `num_containers` the number in each module."""
     places = [(side * x, y) for x in COLUMNS for y in ROWS for side in (-1, 1)]
     if not 1 <= num_containers <= len(places):
         raise ValueError(f"1 to {len(places)} containers fit")
-    scene = Scene(name=f"lab-{num_containers}containers", workspace_min=[-0.75, -0.72, -0.1], workspace_max=[0.75, 0.72, 1.0],
+    along, rows = modules
+    if along < 1 or rows < 1:
+        raise ValueError("the grid needs at least 1x1 modules")
+    origins = [(PITCH[0] * i, PITCH[1] * j) for j in range(rows) for i in range(along)]
+    end_x, end_y = origins[-1]
+    many = len(origins) > 1
+    total = len(origins) * num_containers
+    scene = Scene(name=f"lab-{along}x{rows}modules-{total}containers" if many else f"lab-{total}containers",
+                  workspace_min=[-0.75, -0.72, -0.1], workspace_max=[end_x + 0.75, end_y + 0.72, 1.0],
                   params={"planning_padding": 0.002, "robot_range": 1.5}, grasps=[dict(g) for g in GRASPS],
-                  source={"generator": "lazydash.scenarios.lab", "containers": num_containers})
-    for k, (x, yaw) in enumerate(((-BASE_X, 0.0), (BASE_X, math.pi))):
-        scene.arms.append(Arm(f"gantry_{k}", [x, 0.0, 0.0], yaw, list(GANTRY_HOME), "gantry", GANTRY_TYPE))
+                  source={"generator": "lazydash.scenarios.lab", "containers": num_containers,
+                          **({"modules": [along, rows]} if many else {})})
 
-    scene.add_slab("deck", (-0.60, -0.61), (0.60, 0.61), top=0.0, bottom=-0.02)
-    for name, y in (("front", -RAIL_Y), ("back", RAIL_Y)):
-        scene.add_board(f"rail_{name}", (-0.67, y - 0.02, RAIL_TOP - 0.03), (0.67, y + 0.02, RAIL_TOP))
-        for side, x in (("left", -0.65), ("right", 0.65)):
-            scene.add_board(f"leg_{name}_{side}", (x - 0.02, y - 0.02, -0.02), (x + 0.02, y + 0.02, RAIL_TOP - 0.03))
+    def tag(k):  # labels of the scenery that is there once per module or row
+        return f"_{k}" if many else ""
+
+    for m, (x0, y0) in enumerate(origins):
+        for x, yaw in ((-BASE_X, 0.0), (BASE_X, math.pi)):
+            scene.arms.append(Arm(f"gantry_{len(scene.arms)}", [x0 + x, y0, 0.0], yaw, list(GANTRY_HOME), "gantry", GANTRY_TYPE))
+        scene.add_slab(f"deck{tag(m)}", (x0 - 0.60, y0 - 0.61), (x0 + 0.60, y0 + 0.61), top=0.0, bottom=-0.02)
+    legs = [("left", -0.65)] + [(f"mid{i}", PITCH[0] * i - 0.60) for i in range(1, along)] + [("right", end_x + 0.65)]
+    for j in range(rows):
+        for name, y in (("front", PITCH[1] * j - RAIL_Y), ("back", PITCH[1] * j + RAIL_Y)):
+            scene.add_board(f"rail_{name}{tag(j)}", (-0.67, y - 0.02, RAIL_TOP - 0.03), (end_x + 0.67, y + 0.02, RAIL_TOP))
+            for side, x in legs:
+                scene.add_board(f"leg_{name}_{side}{tag(j)}", (x - 0.02, y - 0.02, -0.02), (x + 0.02, y + 0.02, RAIL_TOP - 0.03))
 
     inside, on_top = BASE + BLOCK_SIZE / 2, BASE + 1.5 * BLOCK_SIZE
-    for k, (x, y) in enumerate(places[:num_containers]):
-        _container(scene, f"container_{k}", x, y, top=BASE + BLOCK_SIZE)
-        for name, z in (("lid", on_top), ("specimen", inside)):  # both end where they start
-            pose = Pose([x, y, z])
-            scene.blocks.append(Block(f"{name}_{k}", pose, [pose], RADIUS))
-    for x, y in ZONE:
-        scene.placement_regions.append({"min": [r(x - SPOT), r(y - SPOT), r(BLOCK_SIZE / 2)],
-                                        "max": [r(x + SPOT), r(y + SPOT), r(BLOCK_SIZE / 2)], "yaw": [0.0, 0.0]})
+    for x0, y0 in origins:
+        lids = []
+        for x, y in places[:num_containers]:
+            k = len(scene.blocks) // 2
+            _container(scene, f"container_{k}", x0 + x, y0 + y, top=BASE + BLOCK_SIZE)
+            lids.append(len(scene.blocks))
+            for name, z in (("lid", on_top), ("specimen", inside)):  # both end where they start
+                pose = Pose([x0 + x, y0 + y, z])
+                scene.blocks.append(Block(f"{name}_{k}", pose, [pose], RADIUS))
+        # The planner parks a lid on any free spot that some gantry reaches. With several modules
+        # that could be one in the wrong module, so there every lid has the spots of its own.
+        owners = [{"object": lid} for lid in lids] if many else [{}]
+        for x, y in ZONE:
+            spot = {"min": [r(x0 + x - SPOT), r(y0 + y - SPOT), r(BLOCK_SIZE / 2)],
+                    "max": [r(x0 + x + SPOT), r(y0 + y + SPOT), r(BLOCK_SIZE / 2)], "yaw": [0.0, 0.0]}
+            scene.placement_regions += [{**spot, **owner} for owner in owners]
     return scene

@@ -114,10 +114,28 @@ the left has 44 and takes about two minutes to plan:
 
 ```bash
 cd python
-uv run --no-project --with numpy python -m lazydash.scenarios lab --containers 44 -o ../resources/scenes/mine/lab-44.json
+uv run --no-project --with numpy python -m lazydash.scenarios lab --containers 44 -o ../resources/scenes/mine/lab-44containers.json
 cd ..
-./build/lazydash_solve resources/scenes/mine/lab-44.json --time-limit 1800 --out results/lab-44.json
+./build/lazydash_solve resources/scenes/mine/lab-44containers.json --time-limit 1800 --out results/lab-44containers.json
 ```
+
+`--modules` repeats the cell in a grid. These are 2 x 2 modules with 8 containers each
+(8 gantries, real speed), planned as one problem in about 20 s:
+
+<p align="center">
+  <img src="docs/lab-modules.gif" width="70%" alt="Four modules in a 2 x 2 grid: eight gantries inspect the specimens of 32 containers">
+</p>
+
+```bash
+cd python
+uv run --no-project --with numpy python -m lazydash.scenarios lab --modules 2x2 --containers 8 -o ../resources/scenes/mine/lab-2x2modules-32containers.json
+cd ..
+./build/lazydash_solve resources/scenes/mine/lab-2x2modules-32containers.json --out results/lab-2x2modules.json
+```
+
+Modules share no containers and no parking spots. Beyond about four of them, one plan
+for all gets slow, because the task search backtracks across modules. For more, plan
+each module on its own.
 
 ## Citation
 

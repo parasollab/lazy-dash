@@ -51,6 +51,12 @@ def set_grasps(paths, grasp_set, out_dir):
         print(f"{out}: {len(ld['grasps'])} grasps")
 
 
+def grid(text: str) -> tuple[int, int]:
+    """'2x3' -> (2, 3)"""
+    along, rows = (int(v) for v in text.split("x"))
+    return along, rows
+
+
 def main():
     ap = argparse.ArgumentParser(prog="python -m lazydash.scenarios")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -88,7 +94,9 @@ def main():
     c.add_argument("--seed", type=int, default=0)
     c.add_argument("-o", "--out", type=Path, required=True)
     b = sub.add_parser("lab", help="two gantries inspect specimens in lidded containers")
-    b.add_argument("--containers", type=int, default=4, help="up to 52, each with a lid and a specimen")
+    b.add_argument("--containers", type=int, default=4, help="up to 52 per module, each with a lid and a specimen")
+    b.add_argument("--modules", type=grid, default=(1, 1), metavar="NxM",
+                   help="repeat the two gantries and their deck in a grid: N along the rails, M rows")
     b.add_argument("-o", "--out", type=Path, required=True)
     t = sub.add_parser("set-grasps", help="copy scenes with another grasp set")
     t.add_argument("scenes", nargs="+", type=Path)
@@ -114,7 +122,7 @@ def main():
         scene = make(seed=args.seed) if args.count is None else make(args.count, args.seed)
         print(scene.write(args.out))
     elif args.cmd == "lab":
-        print(make_lab(args.containers).write(args.out))
+        print(make_lab(args.containers, args.modules).write(args.out))
     elif args.cmd == "set-grasps":
         set_grasps(args.scenes, args.set, args.out_dir)
     elif args.cmd == "extra":

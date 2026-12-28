@@ -5,7 +5,7 @@
 export const FORMAT = "lazydash.scene/1";
 // TaskParams defaults (Scene.h).
 export const DEFAULT_PARAMS = { robot_range: 1.5, handover_max_base_distance: 1.6, planning_padding: 0.01 };
-const BASE_CLEARANCE = 0.15; // UR5e base footprint diameter (m)
+const BASE_CLEARANCE = 0.15; // UR5e base footprint diameter (m); a gantry stands on its rails
 /** Robot types and their joints, in the order of a configuration. The model is resources/<type>/<type>.urdf. */
 export const ROBOT_JOINTS = {
   ur5e_hande: ["ur5e_shoulder_pan_joint", "ur5e_shoulder_lift_joint", "ur5e_elbow_joint",
@@ -86,7 +86,7 @@ export function checkScene(doc) {
           err(`${name}: start joint ${j + 1} = ${start[j].toFixed(3)} is outside [${lo[j].toFixed(3)}, ${hi[j].toFixed(3)}].`, ref, pos);
       }
     }
-    arms.push({ i, name, pos });
+    arms.push({ i, name, pos, type: robotType(r?.type) });
   });
   const ld = doc.lazydash;
   if (!ld || typeof ld !== "object") { err("lazydash block missing."); return out; }
@@ -163,7 +163,7 @@ export function checkScene(doc) {
   for (let a = 0; a < arms.length; a++)
     for (let c = a + 1; c < arms.length; c++) {
       const d = dist(arms[a].pos, arms[c].pos);
-      if (d < BASE_CLEARANCE) err(`Bases of ${arms[a].name} and ${arms[c].name} overlap (${(d * 1000).toFixed(0)} mm apart).`, { kind: "robot", index: arms[a].i }, arms[a].pos);
+      if (d < BASE_CLEARANCE && arms[a].type === "ur5e_hande" && arms[c].type === "ur5e_hande") err(`Bases of ${arms[a].name} and ${arms[c].name} overlap (${(d * 1000).toFixed(0)} mm apart).`, { kind: "robot", index: arms[a].i }, arms[a].pos);
     }
   for (const a of arms) if (!inEnv(a.pos)) warn(`${a.name} base is outside the environment bounds.`, { kind: "robot", index: a.i }, a.pos);
   return out;

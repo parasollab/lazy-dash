@@ -47,7 +47,7 @@ editor:
   objects;
 - starts and goals out of every arm's reach (`params.robot_range`, default
   1.5 m, base to object distance as in `Capabilities::reaches`);
-- arm bases closer than 0.15 m; start joints outside the joint limits;
+- UR5e bases closer than 0.15 m; start joints outside the joint limits;
   anything outside the environment bounds.
 These are point and sphere tests. For IK and capability per pose run
 `build/ht_diag <scene>`.

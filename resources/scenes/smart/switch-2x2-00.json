@@ -1,0 +1,969 @@
+{
+ "format": "lazydash.scene/1",
+ "name": "switch-2x2-00",
+ "environment": {
+  "min": [
+   -2.05,
+   -2.0,
+   0.0
+  ],
+  "max": [
+   0.95,
+   2.0,
+   2.6
+  ]
+ },
+ "obstacles": [
+  {
+   "id": "pedestal_0_0",
+   "type": "cylinder",
+   "center": [
+    -0.625,
+    -0.575,
+    0.407
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.106066,
+   "half_height": 0.407
+  },
+  {
+   "id": "pedestal_0_1",
+   "type": "cylinder",
+   "center": [
+    -0.625,
+    -0.425,
+    0.407
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.106066,
+   "half_height": 0.407
+  },
+  {
+   "id": "pedestal_0_2",
+   "type": "cylinder",
+   "center": [
+    -0.475,
+    -0.575,
+    0.407
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.106066,
+   "half_height": 0.407
+  },
+  {
+   "id": "pedestal_0_3",
+   "type": "cylinder",
+   "center": [
+    -0.475,
+    -0.425,
+    0.407
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.106066,
+   "half_height": 0.407
+  },
+  {
+   "id": "pedestal_1_0",
+   "type": "cylinder",
+   "center": [
+    -0.625,
+    0.425,
+    0.407
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.106066,
+   "half_height": 0.407
+  },
+  {
+   "id": "pedestal_1_1",
+   "type": "cylinder",
+   "center": [
+    -0.625,
+    0.575,
+    0.407
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.106066,
+   "half_height": 0.407
+  },
+  {
+   "id": "pedestal_1_2",
+   "type": "cylinder",
+   "center": [
+    -0.475,
+    0.425,
+    0.407
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.106066,
+   "half_height": 0.407
+  },
+  {
+   "id": "pedestal_1_3",
+   "type": "cylinder",
+   "center": [
+    -0.475,
+    0.575,
+    0.407
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.106066,
+   "half_height": 0.407
+  },
+  {
+   "id": "table_front_0",
+   "type": "cylinder",
+   "center": [
+    -0.4,
+    -0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_front_1",
+   "type": "cylinder",
+   "center": [
+    -0.4,
+    -0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_front_2",
+   "type": "cylinder",
+   "center": [
+    -0.2,
+    -0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_front_3",
+   "type": "cylinder",
+   "center": [
+    -0.2,
+    -0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_front_4",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    -0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_front_5",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    -0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_front_6",
+   "type": "cylinder",
+   "center": [
+    0.2,
+    -0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_front_7",
+   "type": "cylinder",
+   "center": [
+    0.2,
+    -0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_front_8",
+   "type": "cylinder",
+   "center": [
+    0.4,
+    -0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_front_9",
+   "type": "cylinder",
+   "center": [
+    0.4,
+    -0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_0",
+   "type": "cylinder",
+   "center": [
+    -0.4,
+    0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_1",
+   "type": "cylinder",
+   "center": [
+    -0.4,
+    0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_2",
+   "type": "cylinder",
+   "center": [
+    -0.2,
+    0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_3",
+   "type": "cylinder",
+   "center": [
+    -0.2,
+    0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_4",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_5",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_6",
+   "type": "cylinder",
+   "center": [
+    0.2,
+    0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_7",
+   "type": "cylinder",
+   "center": [
+    0.2,
+    0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_8",
+   "type": "cylinder",
+   "center": [
+    0.4,
+    0.6,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  },
+  {
+   "id": "table_back_9",
+   "type": "cylinder",
+   "center": [
+    0.4,
+    0.8,
+    0.33925
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.141421,
+   "half_height": 0.33925
+  }
+ ],
+ "robots": [
+  {
+   "type": "iiwa14_suction",
+   "name": "arm_0",
+   "base": {
+    "position": [
+     -0.55,
+     -0.5,
+     0.846
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "start": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "joint_limits": {
+    "lower": [
+     -2.96706,
+     -2.0944,
+     -2.96706,
+     -2.0944,
+     -2.96706,
+     -2.0944,
+     -3.05433
+    ],
+    "upper": [
+     2.96706,
+     2.0944,
+     2.96706,
+     2.0944,
+     2.96706,
+     2.0944,
+     3.05433
+    ]
+   }
+  },
+  {
+   "type": "iiwa14_suction",
+   "name": "arm_1",
+   "base": {
+    "position": [
+     -0.55,
+     0.5,
+     0.846
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "start": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "joint_limits": {
+    "lower": [
+     -2.96706,
+     -2.0944,
+     -2.96706,
+     -2.0944,
+     -2.96706,
+     -2.0944,
+     -3.05433
+    ],
+    "upper": [
+     2.96706,
+     2.0944,
+     2.96706,
+     2.0944,
+     2.96706,
+     2.0944,
+     3.05433
+    ]
+   }
+  }
+ ],
+ "lazydash": {
+  "objects": [
+   {
+    "name": "cube_0",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ]
+    },
+    "collision_radius": 0.052,
+    "start": {
+     "position": [
+      -0.2,
+      0.58,
+      0.743
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       -0.2,
+       -0.71,
+       0.743
+      ],
+      "rpy": [
+       0.0,
+       -0.0,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       -0.71,
+       0.743
+      ],
+      "rpy": [
+       3.141593,
+       -0.0,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       -0.71,
+       0.743
+      ],
+      "rpy": [
+       -0.0,
+       -1.570796,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       -0.71,
+       0.743
+      ],
+      "rpy": [
+       -0.0,
+       1.570796,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       -0.71,
+       0.743
+      ],
+      "rpy": [
+       1.570796,
+       -0.0,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       -0.71,
+       0.743
+      ],
+      "rpy": [
+       -1.570796,
+       -0.0,
+       0.0
+      ]
+     }
+    ]
+   },
+   {
+    "name": "cube_1",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ]
+    },
+    "collision_radius": 0.052,
+    "start": {
+     "position": [
+      -0.2,
+      -0.58,
+      0.743
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       -0.2,
+       0.71,
+       0.743
+      ],
+      "rpy": [
+       0.0,
+       -0.0,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       0.71,
+       0.743
+      ],
+      "rpy": [
+       3.141593,
+       -0.0,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       0.71,
+       0.743
+      ],
+      "rpy": [
+       -0.0,
+       -1.570796,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       0.71,
+       0.743
+      ],
+      "rpy": [
+       -0.0,
+       1.570796,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       0.71,
+       0.743
+      ],
+      "rpy": [
+       1.570796,
+       -0.0,
+       0.0
+      ]
+     },
+     {
+      "position": [
+       -0.2,
+       0.71,
+       0.743
+      ],
+      "rpy": [
+       -1.570796,
+       -0.0,
+       0.0
+      ]
+     }
+    ]
+   }
+  ],
+  "grasps": [
+   {
+    "name": "top",
+    "link": "tool_tip",
+    "translation": [
+     0.0,
+     0.0,
+     0.03
+    ],
+    "rpy": [
+     3.141593,
+     -0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "bottom",
+    "link": "tool_tip",
+    "translation": [
+     0.0,
+     0.0,
+     0.03
+    ],
+    "rpy": [
+     -0.0,
+     -0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "side_px",
+    "link": "tool_tip",
+    "translation": [
+     0.0,
+     0.0,
+     0.03
+    ],
+    "rpy": [
+     3.141593,
+     1.570796,
+     0.0
+    ]
+   },
+   {
+    "name": "side_nx",
+    "link": "tool_tip",
+    "translation": [
+     0.0,
+     0.0,
+     0.03
+    ],
+    "rpy": [
+     3.141593,
+     -1.570796,
+     0.0
+    ]
+   },
+   {
+    "name": "side_py",
+    "link": "tool_tip",
+    "translation": [
+     0.0,
+     0.0,
+     0.03
+    ],
+    "rpy": [
+     -1.570796,
+     -0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "side_ny",
+    "link": "tool_tip",
+    "translation": [
+     0.0,
+     0.0,
+     0.03
+    ],
+    "rpy": [
+     1.570796,
+     -0.0,
+     0.0
+    ]
+   }
+  ],
+  "params": {
+   "planning_padding": 0.01,
+   "robot_range": 0.7,
+   "handover_max_base_distance": 1.6,
+   "handover_region": {
+    "xy_half_width": 0.15,
+    "z_above_base": [
+     0.15,
+     0.75
+    ],
+    "attempts": 1000
+   }
+  },
+  "placement_regions": [
+   {
+    "min": [
+     -0.47,
+     -0.87,
+     0.743
+    ],
+    "max": [
+     0.47,
+     -0.53,
+     0.743
+    ],
+    "yaw": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "min": [
+     -0.47,
+     0.53,
+     0.743
+    ],
+    "max": [
+     0.47,
+     0.87,
+     0.743
+    ],
+    "yaw": [
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "approximations": [
+   {
+    "label": "pedestal_0",
+    "box": {
+     "min": [
+      -0.7,
+      -0.65,
+      0.0
+     ],
+     "max": [
+      -0.4,
+      -0.35,
+      0.814
+     ]
+    },
+    "primitives": 4,
+    "max_outward_error": 0.031066
+   },
+   {
+    "label": "pedestal_1",
+    "box": {
+     "min": [
+      -0.7,
+      0.35,
+      0.0
+     ],
+     "max": [
+      -0.4,
+      0.65,
+      0.814
+     ]
+    },
+    "primitives": 4,
+    "max_outward_error": 0.031066
+   },
+   {
+    "label": "table_front",
+    "box": {
+     "min": [
+      -0.5,
+      -0.9,
+      0.0
+     ],
+     "max": [
+      0.5,
+      -0.5,
+      0.6785
+     ]
+    },
+    "primitives": 10,
+    "max_outward_error": 0.041421
+   },
+   {
+    "label": "table_back",
+    "box": {
+     "min": [
+      -0.5,
+      0.5,
+      0.0
+     ],
+     "max": [
+      0.5,
+      0.9,
+      0.6785
+     ]
+    },
+    "primitives": 10,
+    "max_outward_error": 0.041421
+   }
+  ],
+  "source": {
+   "scenario": "smart",
+   "benchmark": "switch",
+   "setup": "2x2",
+   "seed": 0
+  }
+ }
+}

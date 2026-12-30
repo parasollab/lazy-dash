@@ -1,5 +1,7 @@
 #include "lazydash/robot/UrIk.h"
 
+#include "lazydash/robot/IiwaIk.h"
+
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -10,6 +12,7 @@ namespace lazydash {
 namespace {
 
 constexpr double kEps = 1e-10;
+constexpr int kElbowAngles = 16; // of an iiwa, in `solve`
 
 /// One standard DH link: Rz(theta) Tz(d) Tx(a) Rx(alpha).
 Eigen::Isometry3d dhLink(double theta, double d, double a, double alpha) {
@@ -40,19 +43,18 @@ bool safeAcos(double c, double &out) {
 
 UrIk::UrIk(std::shared_ptr<const comotion::RobotModel> arm, UrDh dh)
     : arm_(std::move(arm)), dh_(dh) {
-    if (arm_->numJoints() != 6 && arm_->numJoints() != 3)
-        throw std::invalid_argument("UrIk: expected a 6-joint UR arm or a 3-axis gantry");
+    if (arm_->numJoints() != 6 && arm_->numJoints() != 3 && arm_->numJoints() != 7)
+        throw std::invalid_argument("UrIk: expected a 6-joint UR arm, a 7-joint iiwa or a 3-axis gantry");
     for (int i = 0; i < arm_->numJoints(); ++i) {
         lower_.push_back(arm_->jointLower(i));
         upper_.push_back(arm_->jointUpper(i));
     }
     if (arm_->numJoints() == 3)
         return;
-    const int base = arm_->linkIndex("base");
-    if (base < 0)
-        throw std::invalid_argument("UrIk: the model has no `base` link");
-    world_T_base_ = asIsometry(
-        arm_->getLinkTransforms(std::vector<double>(6, 0.0))[static_cast<std::size_t>(base)]);
+    const std::string name = arm_->numJoints() == 7 ? "iiwa_link_0" : "base";
+    if (arm_->linkIndex(name) < 0)
+        throw std::invalid_argument("UrIk: the model has no `" + name + "` link");
+    world_T_base_ = linkPose(std::vector<double>(lower_.size(), 0.0), name);
 }
 
 void UrIk::setJointLimits(std::vector<double> lower, std::vector<double> upper) {
@@ -79,8 +81,20 @@ Eigen::Isometry3d UrIk::linkPose(const std::vector<double> &q, const std::string
 Eigen::Isometry3d UrIk::toolToLink(const std::string &link) const {
     if (link == "tool0")
         return Eigen::Isometry3d::Identity();
-    const std::vector<double> zero(6, 0.0);
+    const std::vector<double> zero(lower_.size(), 0.0);
     return linkPose(zero, "tool0").inverse() * linkPose(zero, link);
+}
+
+std::vector<std::vector<double>> UrIk::solveIiwa(const Eigen::Isometry3d &world_T_link, const std::string &link,
+                                                 double elbow) const {
+    auto solutions = iiwaIk(world_T_base_.inverse() * world_T_link * toolToLink(link).inverse(), elbow);
+    std::erase_if(solutions, [&](const std::vector<double> &q) {
+        for (std::size_t i = 0; i < q.size(); ++i)
+            if (q[i] < lower_[i] || q[i] > upper_[i])
+                return true;
+        return false;
+    });
+    return solutions;
 }
 
 std::vector<std::vector<double>> UrIk::solveGantry(const Eigen::Isometry3d &world_T_link,
@@ -106,6 +120,13 @@ std::vector<std::vector<double>> UrIk::solve(const Eigen::Isometry3d &world_T_li
                                              const std::vector<double> *reference) const {
     if (arm_->numJoints() == 3)
         return solveGantry(world_T_link, link);
+    if (arm_->numJoints() == 7) {
+        std::vector<std::vector<double>> all;
+        for (int i = 0; i < kElbowAngles; ++i)
+            for (auto &q : solveIiwa(world_T_link, link, 2.0 * M_PI * i / kElbowAngles))
+                all.push_back(std::move(q));
+        return all;
+    }
     // Target of the DH chain: tool0 in the DH base frame.
     const Eigen::Isometry3d T =
         world_T_base_.inverse() * world_T_link * toolToLink(link).inverse();

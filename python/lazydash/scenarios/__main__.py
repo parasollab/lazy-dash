@@ -3,6 +3,7 @@
   python -m lazydash.scenarios sorting --arms 4 --blocks 8 --seed 0 -o out.json
   python -m lazydash.scenarios set-grasps scene.json --set faces -o my-scenes
   python -m lazydash.scenarios extra resources/scenes
+  python -m lazydash.scenarios smart results/smart/scenes
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from lazydash.scenarios.lab import make_lab
 from lazydash.scenarios.ring import make_ring
+from lazydash.scenarios.smart import BENCHMARKS, SETUPS, make_smart, make_swap
 from lazydash.scenarios.sorting import make_sorting
 from lazydash.scenarios.wall import make_wall
 from lazydash.scenarios.workcell import make_assembly, make_depalletize, make_packing
@@ -94,6 +96,9 @@ def main():
     b.add_argument("--modules", type=grid, default=(1, 1), metavar="NxM",
                    help="repeat the two gantries and their deck in a grid: N along the rails, M rows")
     b.add_argument("-o", "--out", type=Path, required=True)
+    m = sub.add_parser("smart", help="the benchmarks of the SMART paper: every setup, and the swap")
+    m.add_argument("dir", type=Path)
+    m.add_argument("--trials", type=int, default=20)
     t = sub.add_parser("set-grasps", help="copy scenes with another grasp set")
     t.add_argument("scenes", nargs="+", type=Path)
     t.add_argument("--set", choices=["faces"], default="faces")
@@ -117,6 +122,11 @@ def main():
         print(scene.write(args.out))
     elif args.cmd == "lab":
         print(make_lab(args.containers, args.modules).write(args.out))
+    elif args.cmd == "smart":
+        scenes = [make_smart(b, s, i) for b in BENCHMARKS for s in SETUPS for i in range(args.trials)]
+        for scene in [*scenes, make_swap()]:
+            scene.write(args.dir / f"{scene.name}.json")
+        print(f"{args.dir}: {len(scenes) + 1} scenes")
     elif args.cmd == "set-grasps":
         set_grasps(args.scenes, args.set, args.out_dir)
     else:

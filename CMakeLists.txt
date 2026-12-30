@@ -34,6 +34,22 @@ if(NOT TARGET nlohmann_json::nlohmann_json)
   find_package(nlohmann_json 3.11 REQUIRED)
 endif()
 
+# HiGHS solves the integer program of the SMART baseline. Only its library is built; the
+# function keeps the settings for it from the rest of the project.
+include(FetchContent)
+function(lazydash_add_highs)
+  set(CMAKE_POLICY_DEFAULT_CMP0077 NEW) # options follow the variables set here
+  foreach(option BUILD_SHARED_LIBS BUILD_TESTING BUILD_EXAMPLES BUILD_CXX_EXE ZLIB)
+    set(${option} OFF)
+  endforeach()
+  FetchContent_Declare(highs
+    GIT_REPOSITORY https://github.com/ERGO-Code/HiGHS.git
+    GIT_TAG v1.12.0
+    GIT_SHALLOW TRUE)
+  FetchContent_MakeAvailable(highs)
+endfunction()
+lazydash_add_highs()
+
 add_library(lazydash
   src/lazydash/planning/LazyDash.cpp
   src/lazydash/planning/ResultJson.cpp
@@ -44,6 +60,7 @@ add_library(lazydash
   src/lazydash/motion/MotionLayer.cpp
   src/lazydash/robot/GraspSet.cpp
   src/lazydash/robot/MeshVerifier.cpp
+  src/lazydash/robot/IiwaIk.cpp
   src/lazydash/robot/UrIk.cpp
   src/lazydash/scene/Scene.cpp
   src/lazydash/task/Capabilities.cpp
@@ -57,16 +74,27 @@ add_library(lazydash
   src/lazydash/schedule/MotionConflicts.cpp
   src/lazydash/schedule/ScheduledARC.cpp
   src/lazydash/schedule/TimedSchedule.cpp
+  src/lazydash/smart/ArmRoadmap.cpp
+  src/lazydash/smart/Mapf.cpp
+  src/lazydash/smart/ModeGraph.cpp
+  src/lazydash/smart/MotionChecks.cpp
+  src/lazydash/smart/Smart.cpp
+  src/lazydash/smart/SmartJson.cpp
+  src/lazydash/smart/Transitions.cpp
+  src/lazydash/smart/Verify.cpp
 )
 add_library(lazydash::lazydash ALIAS lazydash)
 target_include_directories(lazydash PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(lazydash PUBLIC comotion::comotion PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(lazydash PUBLIC comotion::comotion PRIVATE nlohmann_json::nlohmann_json highs::highs)
 target_compile_definitions(lazydash PUBLIC
   LAZYDASH_RESOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources")
 target_compile_options(lazydash PRIVATE -Wall -Wextra)
 
 add_executable(lazydash_solve apps/lazydash_solve.cpp)
 target_link_libraries(lazydash_solve PRIVATE lazydash)
+
+add_executable(smart_solve apps/smart_solve.cpp)
+target_link_libraries(smart_solve PRIVATE lazydash)
 
 add_executable(check_scene apps/check_scene.cpp)
 target_link_libraries(check_scene PRIVATE lazydash)
@@ -87,7 +115,6 @@ if(LAZYDASH_BUILD_PYTHON)
 endif()
 
 if(LAZYDASH_BUILD_TESTS)
-  include(FetchContent)
   FetchContent_Declare(Catch2
     GIT_REPOSITORY https://github.com/catchorg/Catch2.git
     GIT_TAG v3.7.1)

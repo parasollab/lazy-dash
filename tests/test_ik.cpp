@@ -1,3 +1,4 @@
+#include "lazydash/robot/IiwaIk.h"
 #include "lazydash/robot/Ur5eModel.h"
 #include "lazydash/robot/UrIk.h"
 
@@ -117,4 +118,41 @@ TEST_CASE("With +-2 pi joint limits IK returns the equivalent closest to a refer
         near_zero = near_zero || (sameAngles(s, q) && std::abs(s[0] - q[0]) < 1e-6);
     CHECK(exact);
     CHECK(near_zero);
+}
+
+TEST_CASE("The iiwa kinematics match the URDF, and their inverse finds every configuration") {
+    const auto arm = lazydash::makeIiwa14({Eigen::Vector3d(0.3, -0.7, 0.846), 0.5});
+    const UrIk ik(arm);
+    std::mt19937 rng(3);
+    int found = 0, checked = 0;
+    for (int i = 0; i < 100; ++i) {
+        std::vector<double> q;
+        for (int j = 0; j < 7; ++j)
+            q.push_back(std::uniform_real_distribution<double>(arm->jointLower(j), arm->jointUpper(j))(rng));
+        const Eigen::Isometry3d urdf = ik.linkPose(q, "iiwa_link_0").inverse() * ik.linkPose(q, "tool0");
+        REQUIRE(samePose(urdf, lazydash::iiwaForward(q), 1e-6));
+        // The elbow can be anywhere on a circle: every solution has the pose, and the
+        // configuration that it came from is among those of its own elbow angle.
+        const auto target = ik.linkPose(q, lazydash::kSuctionToolLink);
+        double nearest = 10.0;
+        for (int k = 0; k < 720; ++k)
+            for (const auto &s : ik.solveIiwa(target, lazydash::kSuctionToolLink, M_PI * k / 360)) {
+                bool within = true;
+                double d = 0.0;
+                for (int j = 0; j < 7; ++j) {
+                    const double angle = s[static_cast<std::size_t>(j)];
+                    within = within && angle >= arm->jointLower(j) && angle <= arm->jointUpper(j);
+                    d = std::max(d, std::abs(angle - q[static_cast<std::size_t>(j)]));
+                }
+                nearest = std::min(nearest, d);
+                if (k % 45 == 0) {
+                    REQUIRE(within);
+                    REQUIRE(samePose(ik.linkPose(s, lazydash::kSuctionToolLink), target, 1e-6));
+                }
+            }
+        ++checked;
+        found += nearest < 0.1; // half a degree of the elbow is little, except next to a singularity
+    }
+    INFO(found << " of " << checked);
+    CHECK(found > 0.95 * checked);
 }

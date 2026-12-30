@@ -11,6 +11,7 @@ export const ROBOT_JOINTS = {
   ur5e_hande: ["ur5e_shoulder_pan_joint", "ur5e_shoulder_lift_joint", "ur5e_elbow_joint",
     "ur5e_wrist_1_joint", "ur5e_wrist_2_joint", "ur5e_wrist_3_joint"],
   gantry_hande: ["joint_x", "joint_y", "joint_z"],
+  iiwa14_suction: [1, 2, 3, 4, 5, 6, 7].map(i => `iiwa_joint_${i}`),
 };
 /** The type a robot is shown and checked as: its own, or the UR5e if there is no such type. */
 export const robotType = t => (ROBOT_JOINTS[t] ? t : "ur5e_hande");

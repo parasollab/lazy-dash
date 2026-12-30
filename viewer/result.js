@@ -140,8 +140,11 @@ async function buildScene(frame) {
   R.arms.forEach((a, i) => {
     a.model = makeArm(view, templates[robotType(a.raw.robot_type)], opts.model, a.raw.base_pose, `${a.raw.name} (r${i})`);
     a.model.userData.pick.ref.index = i;
-    a.grip = a.model.links[GRIPPER_LINK];
-    a.flange = a.model.links.flange;
+    const { [GRIPPER_LINK]: gripper, flange, tool_tip } = a.model.links;
+    a.grip = gripper ?? tool_tip;
+    // The link of the scene's grasps, and where the paper's grasps hold an object's centre.
+    a.hand = flange ?? tool_tip;
+    a.held = flange ? [0.15, 0, 0] : [0, 0, 0.03];
     content.add(a.model);
   });
   holdSegments();
@@ -160,7 +163,7 @@ function buildScenery() {
 }
 
 /* ---------- carried block orientation ----------
-   A held block keeps its pose relative to the Hand-e base link from the grasp. */
+   A held block keeps its pose relative to the Hand-e base link (or suction tool) from the grasp. */
 function poseArms(t) {
   for (const a of R.arms) {
     if (!a.model) continue;
@@ -287,7 +290,17 @@ function renderStats() {
       tile("Makespan", fmt(R.makespan / R.res), "s"),
       tile("Planning", fmt(s.planning_time, 2), "s"),
       tile("Transitions", steps.length, `${hand} handovers`),
-      tile("Constraints", `${s.task_constraints ?? "-"}/${s.motion_constraints ?? "-"}`, "task/motion")),
+      s.planner === "smart" ? tile("Steps", s.steps, "synchronized")
+        : tile("Constraints", `${s.task_constraints ?? "-"}/${s.motion_constraints ?? "-"}`, "task/motion")),
+  );
+  if (s.planner === "smart")
+    return box.append(h("div", {}, h("span", { class: "k" }, "SMART"),
+      h("div", { class: "lkey" },
+        row("First solution", `${fmt(s.first_solution_time, 2)} s`),
+        row("MAPF", `${fmt(s.mapf_time, 2)} s`),
+        row("Collision checks", `${fmt(s.check_time, 2)} s`),
+        row("Tree vertices, modes", `${s.tree_vertices}, ${s.modes}`))));
+  box.append(
     h("div", {}, h("span", { class: "k" }, "Planning time by layer"),
       h("div", { class: "lbar" }, ...LAYERS.map(([k, , c]) => h("span", { style: `flex:${(s[k] || 0) / total};background:${c}`, title: k }))),
       h("div", { class: "lkey" }, ...LAYERS.map(([k, label, c]) => h("span", {}, h("span", {}, h("i", { style: `background:${c}` }), label), h("b", {}, `${fmt(s[k], 2)} s`))))),
@@ -313,15 +326,15 @@ function select(a) {
 }
 function setTrail(a) {
   const arm = R?.arms[a];
-  trailFull.visible = trailPast.visible = !!arm?.flange;
-  if (!arm?.flange) return view.requestRender();
+  trailFull.visible = trailPast.visible = !!arm?.hand;
+  if (!arm?.hand) return view.requestRender();
   const n = Math.min(1500, Math.ceil(R.makespan / R.stride) + 1), pts = [];
   const tip = new THREE.Vector3();
   for (let k = 0; k < n; k++) {
     const t = R.makespan * k / (n - 1);
     setJoints(arm.model, arm.names, sample(arm.path, arm.times, t, arm.q));
     arm.model.updateMatrixWorld(true);
-    pts.push(arm.flange.localToWorld(tip.set(0.15, 0, 0)).clone()); // the grasped object's centre (the paper's grasps)
+    pts.push(arm.hand.localToWorld(tip.fromArray(arm.held)).clone());
   }
   for (const l of [trailFull, trailPast]) { l.geometry.dispose(); l.geometry = new THREE.BufferGeometry().setFromPoints(pts); }
   trailPast.userData.n = n;

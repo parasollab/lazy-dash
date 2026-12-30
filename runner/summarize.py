@@ -31,9 +31,10 @@ def main() -> None:
         total, solved = total + len(rs), solved + len(ok)
         if ok:
             t = [r["planning_time"] for r in ok]
+            constraints = [r["task_constraints"] for r in ok if "task_constraints" in r]  # SMART has none
             cells = [f"{statistics.median(t):.1f} / {max(t):.1f}",
                      f"{statistics.median(r['makespan'] for r in ok) / STEPS_PER_SECOND:.0f}",
-                     f"{statistics.median(r['task_constraints'] for r in ok):.0f}"]
+                     f"{statistics.median(constraints):.0f}" if constraints else "-"]
         else:
             cells = ["-", "-", "-"]
         print(f"| {scene} | {len(ok)}/{len(rs)} | " + " | ".join(cells) + " |")

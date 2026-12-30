@@ -54,6 +54,17 @@ runner/run_eval.sh paper             # up to 1800 s per solve, on all cores (JOB
 runner/run_eval.sh extra
 ```
 
+## Baseline: SMART
+
+[SMART](https://arxiv.org/abs/2005.09127) (Shome and Bekris, WAFR 2020) is for tabletops where
+no object blocks another. [`Smart.h`](src/lazydash/smart/Smart.h) lists the differences from the
+paper. The second command repeats the paper's experiments (6 hours of CPU time):
+
+```bash
+./build/smart_solve resources/scenes/smart/swap.json --out results/swap.json
+PYTHONPATH=python python3 runner/compare_smart_paper.py --jobs 8
+```
+
 ## Your own scenes
 
 ```bash

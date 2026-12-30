@@ -17,7 +17,7 @@ namespace lazydash {
 /// A manipulator of the scene.
 struct ArmSpec {
     std::string name;
-    std::string type; // "ur5e_hande" or "gantry_hande"
+    std::string type; // "ur5e_hande", "gantry_hande" or "iiwa14_suction"
     BasePose base;
     std::vector<double> start;
     std::vector<double> lower, upper; // joint limits used for planning and IK
@@ -75,7 +75,8 @@ struct Scene {
     makeArms(Ur5eGeometry geometry = Ur5eGeometry::Spheres) const;
     /// Object `i` as a CoMotion robot (passive, positional).
     std::shared_ptr<comotion::RobotModel> makeObject(std::size_t i) const;
-    /// The grasp set for `arm` (the Hand-e carries objects on its base link).
+    /// The grasp set for `arm` (the Hand-e carries objects on its base link, the suction
+    /// tool at its tip).
     GraspSet graspSet(const comotion::RobotModel &arm) const;
     /// Install the static obstacles in a collision checker.
     void applyObstacles(comotion::CollisionChecker &checker) const;

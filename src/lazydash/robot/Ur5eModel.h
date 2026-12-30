@@ -48,4 +48,9 @@ makeUr5e(const BasePose &base, Ur5eGeometry geometry = Ur5eGeometry::Spheres,
 std::shared_ptr<comotion::RobotModel>
 makeGantry(const BasePose &base, Ur5eGeometry geometry = Ur5eGeometry::Spheres);
 
+/// Load a KUKA iiwa 14 with a suction tool (resources/iiwa14_suction).
+inline constexpr const char *kSuctionToolLink = "suction_tool";
+std::shared_ptr<comotion::RobotModel>
+makeIiwa14(const BasePose &base, Ur5eGeometry geometry = Ur5eGeometry::Spheres);
+
 } // namespace lazydash

@@ -150,11 +150,12 @@ class Block:
     start: Pose
     goals: list[Pose]  # alternatives: reaching any one of them completes the object
     collision_radius: float = BLOCK_RADIUS
+    size: list[float] = field(default_factory=lambda: [BLOCK_SIZE] * 3)  # drawn; the sphere collides
 
     def to_json(self) -> dict:
         return {
             "name": self.name,
-            "shape": {"type": "box", "size": [BLOCK_SIZE] * 3},
+            "shape": {"type": "box", "size": list(self.size)},
             "collision_radius": self.collision_radius,
             "start": self.start.to_json(),
             "goals": [g.to_json() for g in self.goals],

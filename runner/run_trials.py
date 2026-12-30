@@ -9,6 +9,7 @@ import argparse
 import concurrent.futures as cf
 import glob
 import json
+import queue
 import subprocess
 import threading
 import time
@@ -28,8 +29,11 @@ def parse_seeds(text: str) -> list[int]:
     return seeds
 
 
-def run_one(solver: Path, scene: Path, seed: int, time_limit: float) -> dict:
-    cmd = [str(solver), str(scene), "--seed", str(seed), "--time-limit", str(time_limit)]
+def run_one(solver: Path, scene: Path, seed: int, time_limit: float, extra: list[str], cpus: queue.Queue | None) -> dict:
+    cmd = [str(solver), str(scene), "--seed", str(seed), "--time-limit", str(time_limit), *extra]
+    cpu = cpus.get() if cpus else None
+    if cpus:
+        cmd = ["taskset", "-c", cpu, *cmd]
     t0 = time.time()
     record = {"scene": scene.stem, "seed": seed, "time_limit": time_limit}
     try:
@@ -45,6 +49,9 @@ def run_one(solver: Path, scene: Path, seed: int, time_limit: float) -> dict:
         record["returncode"] = None
         record["success"] = False
         record["failure"] = "wall-clock timeout"
+    finally:
+        if cpus:
+            cpus.put(cpu)
     record["wall"] = time.time() - t0
     return record
 
@@ -54,8 +61,10 @@ def main() -> None:
     ap.add_argument("--scenes", nargs="+", required=True, help="scene files or globs")
     ap.add_argument("--seeds", default="1-10")
     ap.add_argument("--jobs", type=int, default=8)
+    ap.add_argument("--cpus", type=lambda s: s.split(","), help="for timings: one job per CPU of this list, e.g. 2,4,6")
     ap.add_argument("--time-limit", type=float, default=300.0)
     ap.add_argument("--solver", type=Path, default=ROOT / "build" / "lazydash_solve")
+    ap.add_argument("--solver-args", type=str.split, default=[], help="more options for it, as one string")
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "trials.jsonl")
     args = ap.parse_args()
 
@@ -68,10 +77,16 @@ def main() -> None:
             r = json.loads(line)
             done.add((r["scene"], r["seed"]))
     todo = [(s, seed) for s in scenes for seed in seeds if (s.stem, seed) not in done]
+    cpus = None
+    if args.cpus:
+        args.jobs, cpus = len(args.cpus), queue.Queue()
+        for cpu in args.cpus:
+            cpus.put(cpu)
     print(f"{len(todo)} trials to run ({len(done)} done), {args.jobs} jobs")
     lock = threading.Lock()
     with cf.ThreadPoolExecutor(max_workers=args.jobs) as pool, args.out.open("a") as out:
-        futures = [pool.submit(run_one, args.solver, s, seed, args.time_limit) for s, seed in todo]
+        futures = [pool.submit(run_one, args.solver.resolve(), s, seed, args.time_limit, args.solver_args, cpus)
+                   for s, seed in todo]
         for i, fut in enumerate(cf.as_completed(futures), 1):
             r = fut.result()
             with lock:

@@ -35,6 +35,18 @@ if(NOT TARGET nlohmann_json::nlohmann_json)
 endif()
 
 add_library(lazydash
+  src/lazydash/dash/BodyConflicts.cpp
+  src/lazydash/dash/Dash.cpp
+  src/lazydash/dash/GreedyQuery.cpp
+  src/lazydash/dash/Histories.cpp
+  src/lazydash/dash/HyperpathQuery.cpp
+  src/lazydash/dash/MotionHypergraph.cpp
+  src/lazydash/dash/MotionPlan.cpp
+  src/lazydash/dash/PlanExport.cpp
+  src/lazydash/dash/Roadmap.cpp
+  src/lazydash/dash/ScheduledCbs.cpp
+  src/lazydash/dash/Sipp.cpp
+  src/lazydash/dash/TaskSpace.cpp
   src/lazydash/planning/LazyDash.cpp
   src/lazydash/planning/ResultJson.cpp
   src/lazydash/robot/Ur5eModel.cpp
@@ -67,6 +79,10 @@ target_compile_options(lazydash PRIVATE -Wall -Wextra)
 
 add_executable(lazydash_solve apps/lazydash_solve.cpp)
 target_link_libraries(lazydash_solve PRIVATE lazydash)
+
+# DaSH, the baseline
+add_executable(dash_solve apps/dash_solve.cpp)
+target_link_libraries(dash_solve PRIVATE lazydash)
 
 add_executable(check_scene apps/check_scene.cpp)
 target_link_libraries(check_scene PRIVATE lazydash)

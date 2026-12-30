@@ -54,6 +54,18 @@ runner/run_eval.sh paper             # up to 1800 s per solve, on all cores (JOB
 runner/run_eval.sh extra
 ```
 
+## Baseline: DaSH
+
+[DaSH](https://arxiv.org/abs/2210.04333), the method that Lazy-DaSH extends, for the same scene
+files: it builds the whole representation first and searches from the decoupled lower bound,
+without Lazy-DaSH's feedback and repair. When no plan works, it samples more motions, and random
+poses for putting blocks down in between. The authors' code in PPL is in `reference/ppl/`.
+
+```bash
+./build/dash_solve resources/scenes/paper/sorting-4robots-4objects.json --greedy   # without --greedy: MM-DaSH
+CPUS=2,4,6 runner/run_dash_eval.sh   # the DaSH paper's experiments, compared with its Table I
+```
+
 ## Your own scenes
 
 ```bash

@@ -3,6 +3,7 @@
   python -m lazydash.scenarios sorting --arms 4 --blocks 8 --seed 0 -o out.json
   python -m lazydash.scenarios set-grasps scene.json --set faces -o my-scenes
   python -m lazydash.scenarios extra resources/scenes
+  python -m lazydash.scenarios dash results/scenes/dash
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import argparse
 import json
 from pathlib import Path
 
+from lazydash.scenarios import dash_paper
 from lazydash.scenarios.lab import make_lab
 from lazydash.scenarios.ring import make_ring
 from lazydash.scenarios.sorting import make_sorting
@@ -100,6 +102,8 @@ def main():
     t.add_argument("-o", "--out-dir", type=Path, required=True)
     e = sub.add_parser("extra", help="the extra benchmark, resources/scenes/extra")
     e.add_argument("dir", type=Path, help="the scenes folder (writes extra/)")
+    d = sub.add_parser("dash", help="the scenarios of the DaSH paper, 10 instances each")
+    d.add_argument("dir", type=Path)
     args = ap.parse_args()
 
     if args.cmd == "sorting":
@@ -119,6 +123,8 @@ def main():
         print(make_lab(args.containers, args.modules).write(args.out))
     elif args.cmd == "set-grasps":
         set_grasps(args.scenes, args.set, args.out_dir)
+    elif args.cmd == "dash":
+        print(f"{dash_paper.write_all(args.dir)} scenes in {args.dir}")
     else:
         for folder, scene in extra_scenes():
             print(scene.write(args.dir / "extra" / folder / f"{scene.name}.json"))

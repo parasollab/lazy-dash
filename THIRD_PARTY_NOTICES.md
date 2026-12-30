@@ -12,3 +12,6 @@ other projects, which keep their licenses:
 
 The visual meshes (`.dae`) are unchanged copies. The UR5e's collision meshes (`.obj`) are converted
 from its `.stl` files, and `meshes/collision_hulls/` holds convex hulls of the Hand-E meshes.
+
+`reference/ppl/` holds the DaSH authors' implementation in the Parasol Motion Planning Library,
+BSD 3-Clause (`reference/ppl/LICENSE`). It is only for reference and not built.

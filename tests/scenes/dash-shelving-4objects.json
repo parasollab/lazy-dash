@@ -1,0 +1,1752 @@
+{
+ "format": "lazydash.scene/1",
+ "name": "shelving-2robots-4objects-s0",
+ "environment": {
+  "min": [
+   -2.3,
+   -1.0,
+   0.0
+  ],
+  "max": [
+   2.3,
+   1.4,
+   2.0
+  ]
+ },
+ "obstacles": [
+  {
+   "id": "table_left",
+   "type": "cylinder",
+   "center": [
+    -0.5,
+    -0.575,
+    0.137
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.65622,
+   "half_height": 0.137
+  },
+  {
+   "id": "table_right",
+   "type": "cylinder",
+   "center": [
+    0.5,
+    -0.575,
+    0.137
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.65622,
+   "half_height": 0.137
+  },
+  {
+   "id": "shelf_middle_0",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.538571,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_1",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.555714,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_2",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.572857,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_3",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.59,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_4",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.607143,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_5",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.624286,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_6",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.641429,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_7",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.658571,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_8",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.675714,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_9",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.692857,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_10",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.71,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_11",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.727143,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_12",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.744286,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_13",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.761429,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_14",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.778571,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_15",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.795714,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_16",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.812857,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_17",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.83,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_18",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.847143,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_19",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.864286,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_20",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.881429,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_21",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.898571,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_22",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.915714,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_23",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.932857,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_24",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.95,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_25",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.967143,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_26",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.984286,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_27",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.001429,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_28",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.018571,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_29",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.035714,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_30",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.052857,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_31",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.07,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_32",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.087143,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_33",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.104286,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_34",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.121429,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_35",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.138571,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_36",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.155714,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_37",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.172857,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_38",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.19,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_39",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.207143,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_40",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.224286,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_41",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.241429,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_42",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.258571,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_43",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.275714,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_44",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.292857,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_45",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.31,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_46",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.327143,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_47",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.344286,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_middle_48",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.361429,
+    0.524
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.019937,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_0",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.542353,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_1",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.567059,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_2",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.591765,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_3",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.616471,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_4",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.641176,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_5",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.665882,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_6",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.690588,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_7",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.715294,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_8",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.74,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_9",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.764706,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_10",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.789412,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_11",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.814118,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_12",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.838824,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_13",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.863529,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_14",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.888235,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_15",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.912941,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_16",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.937647,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_17",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.962353,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_18",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    0.987059,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_19",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.011765,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_20",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.036471,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_21",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.061176,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_22",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.085882,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_23",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.110588,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_24",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.135294,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_25",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.16,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_26",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.184706,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_27",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.209412,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_28",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.234118,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_29",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.258824,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_30",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.283529,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_31",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.308235,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_32",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.332941,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  },
+  {
+   "id": "shelf_top_33",
+   "type": "cylinder",
+   "center": [
+    0.0,
+    1.357647,
+    1.592
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.039957,
+   "half_height": 1.6
+  }
+ ],
+ "robots": [
+  {
+   "type": "ur5e_hande",
+   "name": "ur5e_0",
+   "base": {
+    "position": [
+     -0.5,
+     0.0,
+     0.512
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     0.0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "start": [
+    0.0,
+    -1.570796,
+    1.570796,
+    1.570796,
+    1.570796,
+    0.0
+   ],
+   "joint_limits": {
+    "lower": [
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793
+    ],
+    "upper": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ]
+   }
+  },
+  {
+   "type": "ur5e_hande",
+   "name": "ur5e_1",
+   "base": {
+    "position": [
+     0.5,
+     0.0,
+     0.512
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     0.0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "start": [
+    0.0,
+    -1.570796,
+    1.570796,
+    1.570796,
+    1.570796,
+    0.0
+   ],
+   "joint_limits": {
+    "lower": [
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793
+    ],
+    "upper": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ]
+   }
+  }
+ ],
+ "lazydash": {
+  "objects": [
+   {
+    "name": "back_0",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.16,
+      0.038
+     ]
+    },
+    "collision_radius": 0.033,
+    "start": {
+     "position": [
+      -0.429158,
+      -0.455766,
+      0.32
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      2.096468
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       -0.302639,
+       0.7,
+       0.622
+      ],
+      "rpy": [
+       1.570796,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   },
+   {
+    "name": "front_0",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.16,
+      0.038
+     ]
+    },
+    "collision_radius": 0.033,
+    "start": {
+     "position": [
+      -0.575088,
+      -0.37257,
+      0.32
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.545258
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       -0.302639,
+       0.6,
+       0.622
+      ],
+      "rpy": [
+       1.570796,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   },
+   {
+    "name": "back_1",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.16,
+      0.038
+     ]
+    },
+    "collision_radius": 0.033,
+    "start": {
+     "position": [
+      0.576164,
+      -0.436323,
+      0.32
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      2.201735
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       0.652037,
+       0.7,
+       0.622
+      ],
+      "rpy": [
+       1.570796,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   },
+   {
+    "name": "front_1",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.16,
+      0.038
+     ]
+    },
+    "collision_radius": 0.033,
+    "start": {
+     "position": [
+      0.334363,
+      -0.287514,
+      0.32
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      -2.766903
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       0.652037,
+       0.6,
+       0.622
+      ],
+      "rpy": [
+       1.570796,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   }
+  ],
+  "grasps": [
+   {
+    "name": "upright",
+    "link": "flange",
+    "translation": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     -1.57,
+     0.0
+    ],
+    "approach_translation": [
+     0.22,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "flipped",
+    "link": "flange",
+    "translation": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.57,
+     0.0,
+     1.57
+    ],
+    "approach_translation": [
+     0.22,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "params": {
+   "planning_padding": 0.01,
+   "robot_range": 1.5,
+   "handover_max_base_distance": 0.0,
+   "handover_region": {
+    "xy_half_width": 0.1,
+    "z_above_base": [
+     0.5,
+     0.8
+    ],
+    "attempts": 1000
+   }
+  },
+  "approximations": [
+   {
+    "label": "table_left",
+    "box": {
+     "min": [
+      -1.0,
+      -1.0,
+      0.0
+     ],
+     "max": [
+      0.0,
+      -0.15,
+      0.274
+     ]
+    },
+    "primitives": 1,
+    "max_outward_error": 0.23122,
+    "note": "top/bottom exact; side error only beyond the slab edges"
+   },
+   {
+    "label": "table_right",
+    "box": {
+     "min": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "max": [
+      1.0,
+      -0.15,
+      0.274
+     ]
+    },
+    "primitives": 1,
+    "max_outward_error": 0.23122,
+    "note": "top/bottom exact; side error only beyond the slab edges"
+   },
+   {
+    "label": "shelf_middle",
+    "box": {
+     "min": [
+      -1.6,
+      0.53,
+      0.506
+     ],
+     "max": [
+      1.6,
+      1.37,
+      0.542
+     ]
+    },
+    "primitives": 49,
+    "max_outward_error": 0.001937
+   },
+   {
+    "label": "shelf_top",
+    "box": {
+     "min": [
+      -1.6,
+      0.53,
+      1.554
+     ],
+     "max": [
+      1.6,
+      1.37,
+      1.63
+     ]
+    },
+    "primitives": 34,
+    "max_outward_error": 0.001957
+   }
+  ],
+  "source": {
+   "paper": "DaSH",
+   "scenario": "Shelving, 2 robots (re-created)",
+   "seed": 0
+  }
+ }
+}

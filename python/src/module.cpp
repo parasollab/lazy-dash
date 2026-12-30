@@ -1,6 +1,6 @@
-// Python API of lazydash (nanobind): load a scene, solve it, read the result.
+// The compiled module lazydash._core (nanobind), wrapped by python/lazydash/__init__.py.
 //   import lazydash
-//   scene = lazydash.Scene.load("resources/scenes/generated/sorting-4robots-4objects-s0.json")
+//   scene = lazydash.Scene.load("resources/scenes/paper/sorting-4robots-4objects.json")
 //   params = lazydash.Params(); params.seed = 3; params.time_limit = 120
 //   result = lazydash.solve(scene, params)
 //   result.success, lazydash.stats(result), result.robot_paths

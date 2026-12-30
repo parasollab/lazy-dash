@@ -1,22 +1,21 @@
-//   ht_diag scene.json
-// Capability diagnostics: reach and valid IK per object pose, robot and grasp.
+// What each arm can do in a scene: its reach and grasps at every object's start and
+// goals, then the task hypergraph H_T. Shows why an object cannot be reached.
+//   check_scene <scene.json>
+#include "lazydash/robot/MeshVerifier.h"
 #include "lazydash/robot/UrIk.h"
 #include "lazydash/scene/Scene.h"
-#include "lazydash/schedule/MeshVerifier.h"
 #include "lazydash/task/Capabilities.h"
 #include "lazydash/task/TaskHypergraph.h"
 
 #include <cstdio>
+#include <exception>
 #include <iostream>
 
 using namespace lazydash;
 
-int main(int argc, char **argv) {
-    if (argc < 2) {
-        std::cerr << "usage: ht_diag scene.json\n";
-        return 2;
-    }
-    const Scene scene = Scene::load(argv[1]);
+namespace {
+
+void check(const Scene &scene) {
     const auto arms = scene.makeArms();
     const Capabilities caps(scene, arms);
     const auto meshes = scene.makeArms(Ur5eGeometry::Meshes);
@@ -26,6 +25,10 @@ int main(int argc, char **argv) {
         ik.emplace_back(arms[r]);
         ik.back().setJointLimits(scene.arms[r].lower, scene.arms[r].upper);
     }
+    std::puts("r: arm, g: grasp, o: object, numbered in the scene's order.\n"
+              "ik: arm configurations at the grasp and approach poses; valid: those free of collisions\n"
+              "with the scene and the arm itself; mesh: the same on exact meshes.\n"
+              "HOLD: the planner can use this grasp here.\n");
     const auto report = [&](const std::string &what, const Eigen::Isometry3d &pose) {
         std::printf("%s at (%.3f %.3f %.3f)\n", what.c_str(), pose.translation().x(), pose.translation().y(),
                     pose.translation().z());
@@ -57,13 +60,29 @@ int main(int argc, char **argv) {
     };
     for (std::size_t o = 0; o < scene.objects.size(); ++o) {
         const auto &obj = scene.objects[o];
-        report("o" + std::to_string(o) + " start", obj.start);
+        const auto label = "o" + std::to_string(o) + " " + obj.name;
+        report(label + " start", obj.start);
         for (std::size_t p = 0; p < obj.goals.size(); ++p)
-            report("o" + std::to_string(o) + " goal" + std::to_string(p), obj.goals[p]);
+            report(label + " goal" + std::to_string(p), obj.goals[p]);
     }
     const auto hg = TaskHypergraph::build(caps);
     std::printf("H_T: %d vertices, %d arcs\n", hg.graph().numVertices(), hg.graph().numArcs());
     for (int a = 0; a < hg.graph().numArcs(); ++a)
         std::printf("  %s\n", hg.describeArc(a).c_str());
+}
+
+} // namespace
+
+int main(int argc, char **argv) {
+    if (argc != 2 || argv[1][0] == '-') {
+        std::cerr << "usage: check_scene <scene.json>\n";
+        return 2;
+    }
+    try {
+        check(Scene::load(argv[1]));
+    } catch (const std::exception &e) {
+        std::cerr << "check_scene: " << e.what() << "\n";
+        return 2;
+    }
     return 0;
 }

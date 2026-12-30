@@ -2,7 +2,7 @@
 
 #include "lazydash/motion/MotionLayer.h"
 #include "lazydash/robot/BodyModels.h"
-#include "lazydash/schedule/MeshVerifier.h"
+#include "lazydash/robot/MeshVerifier.h"
 #include "lazydash/task/Capabilities.h"
 #include "lazydash/task/DurationModel.h"
 #include "lazydash/task/Heuristic.h"

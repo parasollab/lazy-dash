@@ -12,8 +12,7 @@
 using namespace lazydash;
 
 TEST_CASE("The result JSON has the viewer's robots, paths and obstacles, plus lazydash stats") {
-    const auto scene = Scene::load(
-        (std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / "generated" / "wall-2walls-4objects-s0.json").string());
+    const auto scene = Scene::load(LAZYDASH_TEST_SCENES "/wall-2walls-4objects-s0.json");
     LazyDashResult result;
     result.success = true;
     result.stats.makespan = 9;
@@ -52,7 +51,7 @@ TEST_CASE("The result JSON has the viewer's robots, paths and obstacles, plus la
 
 TEST_CASE("Without a URDF path, the result names each robot type's own") {
     for (const auto &[file, type, joints] :
-         {std::tuple{"generated/wall-2walls-4objects-s0.json", "ur5e_hande", 6u}, {"extra/lab/lab-2containers.json", "gantry_hande", 3u}}) {
+         {std::tuple{"paper/wall-2walls-4objects.json", "ur5e_hande", 6u}, {"extra/lab/lab-2containers.json", "gantry_hande", 3u}}) {
         const auto scene = Scene::load((std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / file).string());
         const auto doc = nlohmann::json::parse(resultJson(scene, LazyDashResult{}, ""));
         const auto &arm = doc.at("robots").at(0);

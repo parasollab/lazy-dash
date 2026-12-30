@@ -27,7 +27,7 @@ RELAY_BASES = [
 TABLE_HALF = 4.0
 TABLE_X_OFFSET = {4: 0.0, 9: 0.7, 16: 0.7}
 
-R = tuple  # region: ((xmin, xmax), (ymin, ymax))
+# Regions are ((xmin, xmax), (ymin, ymax)).
 
 # Sorting: 4 robots: four start and four goal regions, each with an exclusion.
 # The remainder goes to the last start region and the first goal region.

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lazydash/schedule/MeshVerifier.h"
+#include "lazydash/robot/MeshVerifier.h"
 
 #include "comotion/collision/CollisionChecker.h"
 #include "comotion/collision/ObstacleShapes.h"

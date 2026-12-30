@@ -1,19 +1,19 @@
-"""The results page (viewer/report/index.html): results against the paper's runs, videos, timelines.
+"""The results page (runner/report/index.html): results against the paper's runs, videos, timelines.
 
-  python3 viewer/make_report.py --trials results/paper/trials.jsonl \
+  python3 runner/make_report.py --trials results/paper/trials.jsonl \
       --scenes results/videos --out results/report
+
+--scenes is what runner/make_videos.sh wrote. Publish the --out folder, or view it with
+python3 -m http.server -d results/report
 """
 from __future__ import annotations
 
 import argparse
 import json
 import shutil
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "runner"))
-from compare_paper import load_ours, load_paper  # noqa: E402
+from compare_paper import load_ours, load_paper
 
 STEPS_PER_SECOND = 128
 

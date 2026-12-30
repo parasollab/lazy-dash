@@ -5,7 +5,7 @@
 #include "lazydash/motion/MotionConstraints.h"
 #include "lazydash/motion/OptimisticSchedule.h"
 #include "lazydash/robot/BodyModels.h"
-#include "lazydash/schedule/MeshVerifier.h"
+#include "lazydash/robot/MeshVerifier.h"
 #include "lazydash/task/TaskConflictDetection.h"
 #include "lazydash/task/TaskHypergraph.h"
 #include "lazydash/task/TaskSearch.h"

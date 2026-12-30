@@ -18,7 +18,7 @@ const std::filesystem::path kScenes = std::filesystem::path(LAZYDASH_RESOURCE_DI
 
 std::vector<std::filesystem::path> sceneFiles() {
     std::vector<std::filesystem::path> files;
-    for (const auto &dir : {kScenes / "generated", kScenes / "paper", kScenes / "extra" / "ring",
+    for (const auto &dir : {std::filesystem::path(LAZYDASH_TEST_SCENES), kScenes / "paper", kScenes / "extra" / "ring",
                             kScenes / "extra" / "workcell", kScenes / "extra" / "lab"})
         for (const auto &e : std::filesystem::directory_iterator(dir))
             if (e.path().extension() == ".json")
@@ -64,7 +64,7 @@ int reachingArms(const lazydash::Scene &scene,
 
 TEST_CASE("Every shipped scene loads and its start state is collision free") {
     const auto files = sceneFiles();
-    REQUIRE(files.size() >= 18);
+    REQUIRE(files.size() > 100);
     for (const auto &file : files) {
         INFO(file.filename().string());
         const auto scene = lazydash::Scene::load(file.string());
@@ -83,8 +83,10 @@ TEST_CASE("Every shipped scene loads and its start state is collision free") {
         for (std::size_t o = 0; o < scene.objects.size(); ++o) {
             const auto object = scene.makeObject(o);
             CHECK(cc.isValidSingleFull(*object, position(scene.objects[o].start)));
-            for (const auto &goal : scene.objects[o].goals)
+            for (const auto &goal : scene.objects[o].goals) { // one position, in one or two orientations
                 CHECK(inside(scene, goal.translation()));
+                CHECK((goal.translation() - scene.objects[o].goals[0].translation()).norm() < 1e-9);
+            }
         }
     }
 }

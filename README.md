@@ -20,10 +20,10 @@ Linux (tested on Ubuntu 24.04, gcc 14):
 
 ```bash
 sudo apt install build-essential cmake git pkg-config libeigen3-dev libfcl-dev \
-    libboost-serialization-dev libboost-program-options-dev nlohmann-json3-dev python3
+    libboost-serialization-dev libboost-program-options-dev nlohmann-json3-dev python3-dev
 external/bootstrap_comotion.sh       # clones and patches CoMotion
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
+cmake --build build -j"$(nproc)"
 ./build/tests/lazydash_tests
 ```
 
@@ -56,16 +56,14 @@ runner/run_eval.sh extra
 
 ## Your own scenes
 
-With [uv](https://docs.astral.sh/uv/), or any Python that has `numpy`:
-
 ```bash
-cd python
-uv run --no-project --with numpy python -m lazydash.scenarios ring --arms 6 --blocks 12 -o ../resources/scenes/mine/my-ring.json
-cd ..
+PYTHONPATH=python python3 -m lazydash.scenarios ring --arms 6 --blocks 12 -o resources/scenes/mine/my-ring.json
 ./build/lazydash_solve resources/scenes/mine/my-ring.json --out results/my-ring.json
 ```
 
-Generators: `sorting`, `wall`, `ring`, `workcell` and `lab`, each with `--help`.
+Generators: `sorting`, `wall`, `ring`, `workcell` and `lab`, each with `--help`. To write a scene
+from scratch, start from [`examples/two_arms.py`](examples/two_arms.py).
+`./build/check_scene <scene.json>` shows which blocks each arm can reach and grasp.
 
 ## Lab scenario
 
@@ -83,9 +81,8 @@ living neurons.
 Shown at 4x (left), 1/3 (right) and real speed (bottom). To generate the scenes:
 
 ```bash
-cd python
-uv run --no-project --with numpy python -m lazydash.scenarios lab --containers 44 -o ../resources/scenes/mine/lab-44containers.json
-uv run --no-project --with numpy python -m lazydash.scenarios lab --modules 2x2 --containers 8 -o ../resources/scenes/mine/lab-2x2modules-32containers.json
+PYTHONPATH=python python3 -m lazydash.scenarios lab --containers 44 -o resources/scenes/mine/lab-44containers.json
+PYTHONPATH=python python3 -m lazydash.scenarios lab --modules 2x2 --containers 8 -o resources/scenes/mine/lab-2x2modules-32containers.json
 ```
 
 Beyond about four modules, plan each one separately.
@@ -105,3 +102,7 @@ Beyond about four modules, plan each one separately.
 ```
 
 Please also cite CoMotion as its README asks.
+
+## License
+
+[BSD 3-Clause](LICENSE). The robot models use files from [other projects](THIRD_PARTY_NOTICES.md).

@@ -2,7 +2,7 @@
 
   python -m lazydash.scenarios sorting --arms 4 --blocks 8 --seed 0 -o out.json
   python -m lazydash.scenarios set-grasps scene.json --set faces -o my-scenes
-  python -m lazydash.scenarios generated resources/scenes
+  python -m lazydash.scenarios extra resources/scenes
 """
 from __future__ import annotations
 
@@ -16,10 +16,6 @@ from lazydash.scenarios.sorting import make_sorting
 from lazydash.scenarios.wall import make_wall
 from lazydash.scenarios.workcell import make_assembly, make_depalletize, make_packing
 from lazydash.scene import face_grasps
-
-# Generated sorting and wall scenes (seed 0), used by the tests and as examples.
-GENERATED = [("sorting", a, n) for a in (4, 9, 16) for n in (4, 16, 40)] + \
-            [("wall", w, n) for w in (2, 4, 6) for n in (4, 16, 40)]
 
 
 def extra_scenes():
@@ -102,9 +98,7 @@ def main():
     t.add_argument("scenes", nargs="+", type=Path)
     t.add_argument("--set", choices=["faces"], default="faces")
     t.add_argument("-o", "--out-dir", type=Path, required=True)
-    d = sub.add_parser("generated")
-    d.add_argument("dir", type=Path, help="the scenes folder (writes generated/)")
-    e = sub.add_parser("extra")
+    e = sub.add_parser("extra", help="the extra benchmark, resources/scenes/extra")
     e.add_argument("dir", type=Path, help="the scenes folder (writes extra/)")
     args = ap.parse_args()
 
@@ -125,13 +119,9 @@ def main():
         print(make_lab(args.containers, args.modules).write(args.out))
     elif args.cmd == "set-grasps":
         set_grasps(args.scenes, args.set, args.out_dir)
-    elif args.cmd == "extra":
+    else:
         for folder, scene in extra_scenes():
             print(scene.write(args.dir / "extra" / folder / f"{scene.name}.json"))
-    else:
-        for kind, k, n in GENERATED:
-            scene = make_sorting(k, n) if kind == "sorting" else make_wall(k, n)
-            print(scene.write(args.dir / "generated" / f"{scene.name}.json"))
 
 
 if __name__ == "__main__":

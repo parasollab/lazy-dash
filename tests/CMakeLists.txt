@@ -13,6 +13,7 @@ add_executable(lazydash_tests
   test_lab.cpp
 )
 target_link_libraries(lazydash_tests PRIVATE lazydash nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
+target_compile_definitions(lazydash_tests PRIVATE LAZYDASH_TEST_SCENES="${CMAKE_CURRENT_SOURCE_DIR}/scenes")
 
 include(Catch)
 catch_discover_tests(lazydash_tests)

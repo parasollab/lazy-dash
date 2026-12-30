@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lazydash/robot/BodyModels.h"
-#include "lazydash/schedule/MeshVerifier.h"
+#include "lazydash/robot/MeshVerifier.h"
 #include "lazydash/task/Capabilities.h"
 #include "lazydash/task/TaskHypergraph.h"
 

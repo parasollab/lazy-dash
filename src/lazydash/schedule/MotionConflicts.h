@@ -2,7 +2,7 @@
 
 #include "lazydash/motion/MotionConstraints.h"
 #include "lazydash/robot/BodyModels.h"
-#include "lazydash/schedule/MeshVerifier.h"
+#include "lazydash/robot/MeshVerifier.h"
 #include "lazydash/schedule/TimedSchedule.h"
 #include "lazydash/task/TaskConstraints.h"
 #include "lazydash/task/TaskHypergraph.h"

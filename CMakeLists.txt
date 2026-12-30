@@ -11,11 +11,16 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 option(LAZYDASH_BUILD_TESTS "Build lazydash tests" ON)
+option(LAZYDASH_BUILD_PYTHON "Build the lazydash Python module" ON)
 set(LAZYDASH_COMOTION_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/comotion"
     CACHE PATH "CoMotion checkout (see external/bootstrap_comotion.sh)")
 
 if(NOT EXISTS "${LAZYDASH_COMOTION_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "CoMotion not found at ${LAZYDASH_COMOTION_DIR}; run external/bootstrap_comotion.sh")
+endif()
+
+if(LAZYDASH_BUILD_PYTHON) # before CoMotion, so that both use the same Python
+  find_package(Python 3.10 COMPONENTS Interpreter Development.Module QUIET)
 endif()
 
 # CoMotion is the backbone; build only its library.
@@ -38,6 +43,7 @@ add_library(lazydash
   src/lazydash/motion/LazyRoadmap.cpp
   src/lazydash/motion/MotionLayer.cpp
   src/lazydash/robot/GraspSet.cpp
+  src/lazydash/robot/MeshVerifier.cpp
   src/lazydash/robot/UrIk.cpp
   src/lazydash/scene/Scene.cpp
   src/lazydash/task/Capabilities.cpp
@@ -48,7 +54,6 @@ add_library(lazydash
   src/lazydash/task/TaskHypergraph.cpp
   src/lazydash/task/TaskSearch.cpp
   src/lazydash/task/TransitionSampler.cpp
-  src/lazydash/schedule/MeshVerifier.cpp
   src/lazydash/schedule/MotionConflicts.cpp
   src/lazydash/schedule/ScheduledARC.cpp
   src/lazydash/schedule/TimedSchedule.cpp
@@ -63,15 +68,13 @@ target_compile_options(lazydash PRIVATE -Wall -Wextra)
 add_executable(lazydash_solve apps/lazydash_solve.cpp)
 target_link_libraries(lazydash_solve PRIVATE lazydash)
 
-add_executable(ht_diag apps/ht_diag.cpp)
-target_link_libraries(ht_diag PRIVATE lazydash)
+add_executable(check_scene apps/check_scene.cpp)
+target_link_libraries(check_scene PRIVATE lazydash)
 
 # Python module lazydash._core (nanobind, vendored by CoMotion's como-ompl).
-option(LAZYDASH_BUILD_PYTHON "Build the lazydash Python module" ON)
 set(LAZYDASH_NANOBIND_DIR "${LAZYDASH_COMOTION_DIR}/external/como-ompl/external/nanobind"
     CACHE PATH "nanobind source tree")
 if(LAZYDASH_BUILD_PYTHON)
-  find_package(Python 3.10 COMPONENTS Interpreter Development.Module QUIET)
   if(Python_FOUND AND EXISTS "${LAZYDASH_NANOBIND_DIR}/CMakeLists.txt")
     add_subdirectory("${LAZYDASH_NANOBIND_DIR}" "${CMAKE_BINARY_DIR}/nanobind" EXCLUDE_FROM_ALL)
     nanobind_add_module(lazydash_core python/src/module.cpp)
@@ -79,7 +82,7 @@ if(LAZYDASH_BUILD_PYTHON)
     set_target_properties(lazydash_core PROPERTIES OUTPUT_NAME _core
       LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/python/lazydash")
   else()
-    message(STATUS "lazydash: Python module disabled (Python or nanobind not found)")
+    message(STATUS "lazydash: Python module disabled (needs python3-dev and CoMotion's nanobind)")
   endif()
 endif()
 

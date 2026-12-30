@@ -355,10 +355,14 @@ TEST_CASE("H_T of the Sorting: 4 robots scenes: size and scaling") {
     CHECK(growth < 1.3 * 8.2);
 }
 
-TEST_CASE("Every generated scene has a task plan") {
-    for (const auto &e : std::filesystem::directory_iterator(kScenes / "generated")) {
-        if (e.path().extension() != ".json")
-            continue;
+TEST_CASE("Every shipped scene has a task plan") {
+    std::vector<std::filesystem::directory_entry> files;
+    for (const auto &dir : {std::filesystem::path(LAZYDASH_TEST_SCENES), kScenes / "paper", kScenes / "extra" / "ring",
+                            kScenes / "extra" / "workcell", kScenes / "extra" / "lab"})
+        for (const auto &e : std::filesystem::directory_iterator(dir))
+            files.push_back(e);
+    double slowest = 0.0;
+    for (const auto &e : files) {
         INFO(e.path().filename().string());
         const auto scene = Scene::load(e.path().string());
         const Capabilities caps(scene, scene.makeArms());
@@ -371,10 +375,9 @@ TEST_CASE("Every generated scene has a task plan") {
         const auto st = search.query({});
         REQUIRE(st.has_value());
         checkHyperpath(hg, *st);
-        WARN(e.path().filename().string() << ": H_T " << hg.graph().numVertices() << "/"
-             << hg.graph().numArcs() << ", S_T " << st->steps.size() << " steps in "
-             << search.stats().seconds << " s (" << search.stats().backtracks << " backtracks)");
+        slowest = std::max(slowest, search.stats().seconds);
     }
+    WARN(files.size() << " scenes, slowest S_T search " << slowest << " s");
 }
 
 TEST_CASE("The task query: a hyperpath in estimated time") {

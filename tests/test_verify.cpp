@@ -1,8 +1,8 @@
 // The failure path of two-level validity: a schedule the sphere model accepts
 // but the meshes reject is caught by MeshVerifier and repaired by ScheduledARC
 // on the verification model.
+#include "lazydash/robot/MeshVerifier.h"
 #include "lazydash/robot/Ur5eModel.h"
-#include "lazydash/schedule/MeshVerifier.h"
 #include "lazydash/schedule/ScheduledARC.h"
 
 #include "comotion/collision/ConflictChecker.h"

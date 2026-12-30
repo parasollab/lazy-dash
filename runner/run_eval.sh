@@ -5,14 +5,20 @@
 #   runner/run_eval.sh extra [OUT]   # the extra benchmark   (OUT defaults to results/extra)
 set -u
 cd "$(dirname "$0")/.."
-SUITE=${1:?usage: runner/run_eval.sh paper|extra [OUT]}
+SUITE=${1:-}
+case "$SUITE" in paper|extra) ;; *) echo "usage: runner/run_eval.sh paper|extra [OUT]" >&2; exit 2 ;; esac
 OUT=${2:-results/$SUITE}
 JOBS=${JOBS:-$(nproc)}
 BUILD=${BUILD:-build}
 mkdir -p "$OUT"
 rm -f "$OUT/done"
-nice cmake --build "$BUILD" -j"$(nproc)" > "$OUT/build.log" 2>&1 || { echo BUILD-FAILED > "$OUT/done"; exit 1; }
-"./$BUILD/tests/lazydash_tests" > "$OUT/tests.txt" 2>&1 || { echo TESTS-FAILED > "$OUT/done"; exit 1; }
+fail() { # STATUS MESSAGE LOG
+  echo "$1" > "$OUT/done"
+  { echo "run_eval.sh: $2, see $3. Its last lines:"; tail -n 15 "$3"; } >&2
+  exit 1
+}
+nice cmake --build "$BUILD" -j"$(nproc)" > "$OUT/build.log" 2>&1 || fail BUILD-FAILED "the build failed" "$OUT/build.log"
+"./$BUILD/tests/lazydash_tests" > "$OUT/tests.txt" 2>&1 || fail TESTS-FAILED "a test failed" "$OUT/tests.txt"
 run() { python3 runner/run_trials.py --scenes "$@" --jobs "$JOBS" --time-limit 1800 --solver "$BUILD/lazydash_solve" \
           --out "$OUT/trials.jsonl"; }
 case "$SUITE" in
@@ -27,8 +33,6 @@ paper)
 extra)
   run resources/scenes/extra/*/*.json --seeds 1-10
   ;;
-*)
-  echo "unknown suite $SUITE (paper or extra)" >&2; exit 2 ;;
 esac
 python3 runner/summarize.py "$OUT/trials.jsonl" > "$OUT/summary.md"
 echo EVAL-DONE > "$OUT/done"

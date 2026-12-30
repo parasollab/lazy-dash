@@ -73,17 +73,25 @@ TimedSchedule::TimedSchedule(const OptimisticSchedule &sm, const TaskSchedule &s
                 after_[static_cast<std::size_t>(receiver_next)].push_back(s1);
         }
     }
-    // D: C_f orderings; every segment of step b starts after every segment of
-    // each step in st.steps[b].after.
+    // D: every segment of step b starts after every segment of each step in
+    // st.steps[b].after (C_f orderings) and of the step that put down the
+    // object b picks up, which may be another arm's.
     std::vector<std::vector<int>> of_step(st.steps.size());
     for (std::size_t i = 0; i < segments_.size(); ++i)
         if (segments_[i].seg.step >= 0)
             of_step[static_cast<std::size_t>(segments_[i].seg.step)].push_back(static_cast<int>(i));
-    for (std::size_t b = 0; b < st.steps.size(); ++b)
-        for (int p : st.steps[b].after)
+    for (std::size_t b = 0; b < st.steps.size(); ++b) {
+        auto before = st.steps[b].after;
+        for (int te : st.steps[b].tail) {
+            const auto &v = st.vertices[static_cast<std::size_t>(te)];
+            if (v.producer >= 0 && hg.graph().vertex(v.element).kind == ElementKind::ObjectAt)
+                before.push_back(v.producer);
+        }
+        for (int p : before)
             for (int i : of_step[b])
                 for (int j : of_step[static_cast<std::size_t>(p)])
                     after_[static_cast<std::size_t>(i)].push_back(j);
+    }
     retime();
 }
 

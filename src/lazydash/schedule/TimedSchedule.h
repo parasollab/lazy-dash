@@ -25,7 +25,8 @@ struct TimedSegment {
 };
 
 /// The schedule of layer 4: S_M mapped onto time (MapTaskMotion) under the
-/// dependency graph D (per-arm S_T order, handover barriers, C_f orderings).
+/// dependency graph D (per-arm S_T order, handover barriers, an object's place
+/// before its next pick, C_f orderings).
 /// Objects rest until grasped, then follow the carrying arm's FK.
 class TimedSchedule {
 public:

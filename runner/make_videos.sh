@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Solve one representative scene per scenario (seed 1) and render its video.
 #
-#   viewer/make_videos.sh [OUT]     # OUT defaults to results/videos
-# RENDER_PYTHON: a Python with the renderer's packages (viewer/README.md).
+#   runner/make_videos.sh [OUT]     # OUT defaults to results/videos
+# RENDER_PYTHON: a Python with the packages that viewer/render_video.py needs.
 set -u
 cd "$(dirname "$0")/.."
 D=${1:-results/videos}

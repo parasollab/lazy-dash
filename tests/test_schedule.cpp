@@ -2,8 +2,8 @@
 #include "lazydash/motion/MotionLayer.h"
 #include "lazydash/planning/LazyDash.h"
 #include "lazydash/robot/BodyModels.h"
+#include "lazydash/robot/MeshVerifier.h"
 #include "lazydash/scene/Scene.h"
-#include "lazydash/schedule/MeshVerifier.h"
 #include "lazydash/schedule/MotionConflicts.h"
 #include "lazydash/schedule/TimedSchedule.h"
 #include "lazydash/task/Capabilities.h"
@@ -25,6 +25,7 @@ using namespace lazydash;
 namespace {
 
 const auto kScenes = std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes";
+const auto kTestScenes = std::filesystem::path(LAZYDASH_TEST_SCENES);
 
 bool same(const std::vector<double> &a, const std::vector<double> &b, double tol = 1e-6) {
     for (std::size_t i = 0; i < a.size(); ++i)
@@ -133,6 +134,26 @@ TEST_CASE("The timed schedule respects D: order per arm and handover barriers") 
     CHECK(checked > 0);
 }
 
+TEST_CASE("An arm picks up an object only after the other arm has put it down") {
+    const auto scene = Scene::load((kTestScenes / "cross-arm-pick.json").string());
+    int crossed = 0;
+    for (std::uint64_t seed = 1; seed <= 4; ++seed) {
+        INFO("seed " << seed);
+        LazyDashParams params;
+        params.seed = seed;
+        const auto result = LazyDash(scene, params).solve();
+        REQUIRE(result.success);
+        for (const auto &place : result.timeline)
+            for (const auto &pick : result.timeline)
+                if (place.action == "place" && pick.action == "pick" && pick.object == place.object &&
+                    pick.robot != place.robot && pick.step > place.step) {
+                    ++crossed;
+                    CHECK(pick.start >= place.end);
+                }
+    }
+    CHECK(crossed > 0);
+}
+
 TEST_CASE("Layer 4 resolves the optimistic schedule into a valid one, or feeds back") {
     Optimistic o("paper/sorting-4robots-4objects.json");
     TimedSchedule ts(o.sm, o.st, o.hg, o.models);
@@ -149,10 +170,11 @@ TEST_CASE("Layer 4 resolves the optimistic schedule into a valid one, or feeds b
 }
 
 TEST_CASE("Lazy-DaSH solves small scenes end to end, verified on meshes") {
-    for (const char *file : {"paper/sorting-4robots-4objects.json", "generated/sorting-4robots-4objects-s0.json",
-                             "generated/wall-2walls-4objects-s0.json"}) {
+    for (const auto &path : {kScenes / "paper" / "sorting-4robots-4objects.json",
+                             kTestScenes / "sorting-4robots-4objects-s0.json", kTestScenes / "wall-2walls-4objects-s0.json"}) {
+        const auto file = path.filename().string();
         INFO(file);
-        const auto scene = Scene::load((kScenes / file).string());
+        const auto scene = Scene::load(path.string());
         LazyDashParams params;
         params.time_limit = 600;
         LazyDash planner(scene, params);

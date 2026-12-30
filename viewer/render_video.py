@@ -3,6 +3,8 @@
   PYOPENGL_PLATFORM=egl python3 viewer/render_video.py \
       resources/scenes/paper/<scene>.json results/videos/<scene>.json \
       --out results/videos/<scene>.mp4 [--title "Sorting: 4 robots"]
+
+Needs Linux with EGL and ffmpeg, and numpy, pyrender, trimesh, pycollada, Pillow and PyOpenGL.
 """
 from __future__ import annotations
 

@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# Solve one representative scene per scenario (seed 1) and render its video.
+# Solve one representative scene of each of the paper's scenarios (seed 1) and render its video.
 #
-#   runner/make_videos.sh [OUT]     # OUT defaults to results/videos
-# RENDER_PYTHON: a Python with the packages that viewer/render_video.py needs.
+#   runner/make_videos.sh [OUT]          about 10 minutes; OUT is results/videos if you give none
+#   python3 runner/make_report.py        puts them on a page with the results of runner/run_eval.sh paper
+#
+# For a video of any other result, see viewer/render_video.py. RENDER_PYTHON: a Python with the packages that it needs.
 set -u
 cd "$(dirname "$0")/.."
+case "${1:-}" in -*) sed -n '2,/^set/{/^set/d;s/^# \{0,1\}//;p}' runner/make_videos.sh; exit ;; esac
 D=${1:-results/videos}
 BUILD=${BUILD:-build}
 PY=${RENDER_PYTHON:-python3}
 export PYOPENGL_PLATFORM=egl
-"$PY" viewer/render_video.py --help > /dev/null || exit 1 # a package is missing
+"$PY" viewer/render_video.py --help > /dev/null || exit 1 # says which package is missing
+[ -x "$BUILD/lazydash_solve" ] || { echo "no solver $BUILD/lazydash_solve: build it first, see the README" >&2; exit 1; }
 mkdir -p "$D"
 
 solve() { # scene

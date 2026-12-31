@@ -47,14 +47,17 @@ print(result.success, lazydash.stats(result)["makespan"])
 ## Benchmarks
 
 - `resources/scenes/paper/`: the paper's Sorting, Wall, Shelf-wall and Stocking
-- `resources/scenes/extra/`: Ring, Packing, Depalletize, Assembly, [Lab inspection](#lab-scenarios), and the
+- `resources/scenes/extra/`: Ring, Packing, Depalletize, Assembly, both [lab scenarios](#lab-scenarios), and
   small Wall and Sorting scenes for comparing with DaSH
 - `resources/scenes/smart/`: from the SMART paper, for `smart_solve` only (grasps without an approach)
 
 ```bash
-runner/run_eval.sh paper             # up to 1800 s per solve, on all cores (JOBS=N for fewer)
-runner/run_eval.sh extra
+runner/run_eval.sh smoke             # all methods on a few small scenes, about 5 minutes with the build
+runner/run_eval.sh paper             # or extra, or lab
 ```
+
+[`runner/README.md`](runner/README.md) lists all experiments, how long they take, and how to see their
+tables, plots and videos.
 
 ## Baselines
 
@@ -66,14 +69,20 @@ the differences. `cmake -DLAZYDASH_BUILD_BASELINES=OFF` leaves them out.
 ```bash
 ./build/dash_solve resources/scenes/paper/sorting-4robots-4objects.json --greedy   # without --greedy: MM-DaSH
 ./build/smart_solve resources/scenes/smart/swap.json
-python3 runner/compare_methods.py --cpus 2,4,6   # all methods on the benchmarks, 3 seeds of up to 300 s
+runner/run_eval.sh compare           # all methods on the benchmarks, 3 seeds of up to 300 s
 runner/run_eval.sh dash              # repeats the DaSH paper's experiments; smart: those of the SMART paper
 ```
 
 ## Your own scenes
 
 Build one in the browser: `python3 viewer/serve.py` opens the viewers, with a scene
-builder. Or generate one:
+builder that has a few examples to start from.
+
+<p align="center">
+  <img src="docs/scene-builder.gif" width="90%" alt="The scene builder: an example scene opens, a block is added and dragged into place, the wall is moved, and the plan for the saved scene plays">
+</p>
+
+Or generate one:
 
 ```bash
 PYTHONPATH=python python3 -m lazydash.scenarios ring --arms 6 --blocks 12 -o resources/scenes/mine/my-ring.json
@@ -81,7 +90,8 @@ PYTHONPATH=python python3 -m lazydash.scenarios ring --arms 6 --blocks 12 -o res
 ```
 
 Generators: `sorting`, `wall`, `ring`, `workcell`, `lab-inspection` and `lab-exchange`, each with `--help`.
-To write a scene from scratch, start from [`examples/two_arms.py`](examples/two_arms.py).
+To write a scene from scratch, start from [`examples/two_arms.py`](examples/two_arms.py)
+(`PYTHONPATH=python python3 examples/two_arms.py`).
 `./build/check_scene <scene.json>` shows which blocks each arm can reach and grasp.
 
 ## Lab scenarios

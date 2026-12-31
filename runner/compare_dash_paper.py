@@ -14,14 +14,13 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import re
 import statistics
 from collections import defaultdict
 from pathlib import Path
 
 from compare_lazydash_paper import OURS_PER_PAPER_STEP
-from run_trials import ROOT
+from run_trials import ROOT, read_runs
 
 PAPER = ROOT / "runner" / "data" / "dash_paper.csv"
 METHODS = {"mm-dash": "MM-DaSH", "greedy-mm-dash": "Greedy-MM-DaSH"}
@@ -32,8 +31,7 @@ def load(paths: list[Path]) -> dict:
     """(method, scenario, objects) -> trials."""
     rows = defaultdict(list)
     for path in paths:
-        for line in path.read_text().splitlines():
-            r = json.loads(line)
+        for r in read_runs(path):
             m = re.fullmatch(r"(.+)-(\d+)objects-s\d+", r["scene"])
             if m and r.get("planner") in METHODS:
                 rows[r["planner"], m[1], int(m[2])].append(r)

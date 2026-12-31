@@ -7,7 +7,7 @@ import { $, h, debounce, flash, initTheme, launcher, fileInput, dropFiles, fileS
 import { createView, obstacleGroup, boxGroup, boundsLines, blockMesh, goalMesh, regionMesh, armTemplates, makeArm,
   armSpheres, handSpheres, setJoints, rpyQuaternion, vec, marker, clearGroup } from "./common/view3d.js";
 import { checkScene, DEFAULT_PARAMS, ROBOT_JOINTS, robotType } from "./common/checks.js";
-import { newScene, extent, samePart } from "./common/build.js";
+import { newScene, example, EXAMPLES, extent, samePart } from "./common/build.js";
 import { createBuilder } from "./builder.js";
 
 initTheme($("theme"));
@@ -40,8 +40,8 @@ const builder = createBuilder(view, {
 
 /* ---------- loading ---------- */
 // `source` is the scene's file: name, disk (the text in it), names (those it gave the scene) and, where Save can
-// write it, its path in the repository or the handle from the browser's dialog. A new scene is `fresh`: it has no
-// file yet. The steps of Undo share one source, so they know when it has been saved.
+// write it, its path in the repository or the handle from the browser's dialog. A new scene is `fresh` (the example
+// it is from, or true): it has no file yet. The steps of Undo share one source, so they know when it has been saved.
 const stem = file => file.split("/").pop().replace(/\.json$/i, "");
 const lf = text => text.replace(/\r\n?/g, "\n"); // a textarea holds LF only
 function openText(text, src) {
@@ -65,10 +65,12 @@ function showSource() {
   $("pick").value = source.path || "";
   if ($("pick").selectedIndex < 0) $("pick").value = ""; // not in the list
   setQuery("file", source.path || null);
-  setQuery("new", source.fresh ? "1" : null);
+  setQuery("new", source.fresh === true ? "1" : source.fresh || null);
 }
-function openNew() {
-  openText(JSON.stringify(newScene(), null, 1) + "\n", { name: "my-scene.json", fresh: true });
+/** A new scene, or the example of this name. */
+function openNew(name) {
+  const known = Object.hasOwn(EXAMPLES, name), scene = known ? example(name) : newScene();
+  openText(JSON.stringify(scene, null, 1) + "\n", { name: `${scene.name}.json`, fresh: known ? name : true });
   setSeg("scenery", "boxes");
   showTab("build");
 }
@@ -78,8 +80,10 @@ async function openPath(path) {
 }
 fileInput($("open"), ".json,application/json", async f => openText(await f.text(), { name: f.name }));
 dropFiles(async f => openText(await f.text(), { name: f.name }));
-$("new").addEventListener("click", openNew);
-$("newHint").addEventListener("click", openNew);
+$("new").addEventListener("click", () => openNew());
+$("newHint").addEventListener("click", () => openNew());
+$("example").append(...Object.entries(EXAMPLES).map(([name, [label]]) => h("option", { value: name }, label)));
+$("example").addEventListener("change", () => { openNew($("example").value); $("example").value = ""; });
 addEventListener("beforeunload", ev => { if (doc && editor.value !== source?.disk) ev.preventDefault(); });
 
 /* ---------- editing ---------- */
@@ -475,6 +479,6 @@ try { tab = localStorage.getItem(TAB_KEY) || tab; } catch (e) { /* storage block
 showTab(tab);
 listScenes(initial);
 if (initial) openPath(initial);
-else if (query("new")) openNew();
+else if (query("new")) openNew(query("new"));
 else launcher().then(ok => { if (!ok) $("hint").querySelector("p").append(h("br"), "Run viewer/serve.py to list the repository scenes."); });
 runChecks();

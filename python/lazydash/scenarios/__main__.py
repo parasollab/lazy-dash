@@ -24,15 +24,16 @@ from lazydash.scene import face_grasps
 
 def extra_scenes():
     """The extra benchmark: (folder, scene), in growing sizes. Ring cell: plain, with bay walls, with
-    towers of 2 and 3, and with both; three workcells; Lab inspection. And what runner/compare_methods.py needs
-    beyond the paper's files: Wall with 5 arms, and Sorting with 12 and 14 blocks."""
+    towers of 2 and 3, and with both; three workcells; Lab inspection and Lab exchange. And what
+    runner/compare_methods.py needs beyond the paper's files: Wall with 5 arms, and Sorting with 12 and 14 blocks."""
     scenes = {
         "ring": [make_ring(6, n) for n in (6, 12, 18, 24)] + [make_ring(6, n, bays=True) for n in (6, 12, 18, 24)]
         + [make_ring(6, n, stack=2) for n in (2, 4, 6, 12, 24)] + [make_ring(6, n, stack=3) for n in (3, 6, 9, 18)]
         + [make_ring(6, 12, bays=True, stack=2), make_ring(6, 18, bays=True, stack=3)],
         "workcell": [make_packing(n) for n in (2, 4, 6, 8)] + [make_depalletize(n) for n in (3, 6, 9, 12)]
         + [make_assembly(n) for n in (1, 2, 3)],
-        "lab": [make_lab_inspection(n) for n in (2, 4, 6, 8, 12, 16, 24, 32, 44)],
+        "lab": [make_lab_inspection(n) for n in (2, 4, 6, 8, 12, 16, 24, 32, 44)]
+        + [make_lab_exchange(n) for n in (1, 2, 3, 4)] + [make_lab_exchange(4, 1, deep_racks=True)],
         "wall": [make_wall(walls, n, num_arms=5) for walls in (1, 3) for n in (4, 6, 8, 10)],
         "sorting": [make_sorting(4, n) for n in (12, 14)],
     }

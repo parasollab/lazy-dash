@@ -1,14 +1,14 @@
 """Compare Lazy-DaSH with its baselines DaSH and SMART: the same feasible scenes, seeds, time and memory
 limits and clearance, one core per run, and the same check of every plan (check_plan.py). Runs only on Linux.
 
-  python3 runner/compare_methods.py --cpus 0,2,4,6
-  python3 runner/compare_methods.py --cpus 0,2,4,6 --methods lazydash,smart --families lab,ring --seeds 1-10
-  python3 runner/compare_methods.py     # no runs, only the tables
+  python3 runner/compare_methods.py                      # everything: 25 hours, divided by the runs at a time
+  python3 runner/compare_methods.py --methods lazydash,dash-greedy --families lab,ring --seeds 1-10
+  python3 runner/compare_methods.py --smallest --seeds 1 # the smallest scene of each family: 2 hours, divided so
+  python3 runner/compare_methods.py --tables             # no runs, only the tables
 
 A method goes up each family from the smallest scene, and leaves it after a size where its first three
 seeds all fail. MM-DaSH returns a plan once that is proven optimal, so it has to do that in time, too. A
-comparison that was stopped goes on where it was. For timings, give it cores that nothing else uses
-(`lscpu -e`), and not more than the memory is enough for.
+comparison that was stopped goes on where it was. For timings, nothing else should use the CPUs.
 
 Writes to --out: <method>.jsonl with every run, comparison.md, results.json for viewer/results.html, and
 the first plan for each scene for viewer/result.html, plans/<method>/<scene>.json.
@@ -17,15 +17,17 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import hashlib
 import json
+import os
 import statistics
 from collections import Counter
 from pathlib import Path
 
 from aggregate_results import aggregate
 from check_plan import problems
-from run_trials import ROOT, STEPS_PER_SECOND, check_limits, parse_seeds, run_one
+from families import FAMILIES, scene_file
+from run_trials import (ROOT, STEPS_PER_SECOND, build_id, check_limits, outcome, parse_seeds, read_runs, room_for,
+                        run_one, stop_at_ctrl_c)
 
 # Id: label, solver, its options. --margin keeps DaSH's bodies as far apart as the other two keep theirs.
 # DaSH has a memory limit of its own; here --memory is the limit, as for the others.
@@ -37,51 +39,22 @@ METHODS = {
     "smart": ("SMART", "smart_solve", []),
 }
 
-# Id: label, scene files, sizes, and whether objects can be in each other's way, which SMART's paper
-# rules out (its Condition 3).
-FAMILIES = {
-    "sorting-2robots": ("Sorting: 2 robots", "sorting-2robots-{}objects", (2, 4, 6, 8, 10, 12, 14, 16), False),
-    "sorting-4robots": ("Sorting: 4 robots", "sorting-4robots-{}objects*",
-                        (4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 80), False),
-    "sorting-9robots": ("Sorting: 9 robots", "sorting-9robots-{}objects",
-                        (4, 8, 16, 20, 24, 32, 40, 60, 80, 120), False),
-    "sorting-16robots": ("Sorting: 16 robots", "sorting-16robots-{}objects",
-                         (4, 8, 12, 16, 20, 24, 32, 40, 60, 80, 120), False),
-    "wall-5robots-1wall": ("Wall: 5 robots / 1 wall", "wall-5robots-1wall-{}objects*", (4, 6, 8, 10), False),
-    "wall-5robots-3walls": ("Wall: 5 robots / 3 walls", "wall-5robots-3walls-{}objects*", (4, 6, 8, 10), False),
-    "wall-2walls": ("Wall: 8 robots / 2 walls", "wall-2walls-{}objects", (4, 8, 12, 16, 20, 24, 32, 40), False),
-    "wall-4walls": ("Wall: 8 robots / 4 walls", "wall-4walls-{}objects", (4, 8, 12, 16, 20, 24, 32, 40), False),
-    "wall-6walls": ("Wall: 8 robots / 6 walls", "wall-6walls-{}objects", (4, 8, 12, 16, 20, 24, 32, 40), False),
-    "shelf-wall-2robots": ("Shelf-wall: 2 robots / 2 shelves", "shelf-wall-2robots-{}objects",
-                           (4, 8, 12, 16, 20, 24, 28, 32), True),
-    "shelf-wall-4robots": ("Shelf-wall: 4 robots / 4 shelves", "shelf-wall-4robots-{}objects",
-                           (4, 8, 12, 16, 20, 24, 28, 32), True),
-    "stocking-2layers": ("Stocking: 2 robots / 2 layers", "stocking-2layers-{}objects",
-                         (4, 8, 12, 16, 20, 24, 28), True),
-    "stocking-3layers": ("Stocking: 2 robots / 3 layers", "stocking-3layers-{}objects", (3, 6, 9, 12, 15, 18), True),
-    "lab": ("Lab inspection: 2 gantries (containers)", "lab-inspection-{}containers", (2, 4, 6, 8, 12, 16, 24, 32, 44), True),
-    # Not in the paper.
-    "ring": ("Ring: 6 robots", "ring-6-{}-s0", (6, 12, 18, 24), False),
-    "ring-bays": ("Ring: 6 robots / walls", "ring-6-{}-bays-s0", (6, 12, 18, 24), False),
-    "ring-stack2": ("Ring: 6 robots / towers of 2", "ring-6-{}-stack2-s0", (2, 4, 6, 12, 24), True),
-    "ring-stack3": ("Ring: 6 robots / towers of 3", "ring-6-{}-stack3-s0", (3, 6, 9, 18), True),
-    "packing": ("Packing: 2 robots", "packing-{}-s0", (2, 4, 6, 8), True),
-    "depalletize": ("Depalletize: 3 robots", "depalletize-{}-s0", (3, 6, 9, 12), True),
-    "assembly": ("Assembly: 4 robots (stacks of 3)", "assembly-{}-s0", (1, 2, 3), True),
-}
-
 
 def suits(method: str, family: str) -> bool:
-    """SMART refuses Lab inspection: it has no way to say that an object has to come back to where it is."""
-    return (method, family) != ("smart", "lab")
+    """SMART refuses the lab scenes: it has no way to say that a lid has to come back to where it is."""
+    return method != "smart" or family not in ("lab", "lab-exchange")
 
 
-def scene_file(family: str, size: int) -> Path:
-    name = FAMILIES[family][1].format(size) + ".json"
-    found = [p for folder in ("paper", "extra") for p in (ROOT / "resources" / "scenes" / folder).rglob(name)]
-    if len(found) != 1:
-        raise SystemExit(f"{len(found)} files {name} in resources/scenes/paper and extra")
-    return found[0]
+def fast_cpus(most: int) -> list[str]:
+    """A CPU of every core, the fastest first."""
+    def read(cpu: int, file: str, otherwise) -> str:
+        path = Path(f"/sys/devices/system/cpu/cpu{cpu}/{file}")
+        return path.read_text().strip() if path.exists() else str(otherwise)
+    cores = {}
+    for cpu in sorted(os.sched_getaffinity(0)):
+        cores.setdefault(read(cpu, "topology/thread_siblings_list", cpu), cpu)
+    fast = sorted(cores.values(), key=lambda cpu: -int(read(cpu, "cpufreq/cpuinfo_max_freq", 0)))
+    return [str(cpu) for cpu in fast[:most]]
 
 
 def solve(command: list, scene: Path, seed: int, time_limit: float, memory: float, cpu: str, plan: Path) -> dict:
@@ -125,8 +98,7 @@ async def compare(solvers: dict, scenes: dict, seeds: list, time_limit: float, m
             runs[method].append(run)
             with (folder / f"{method}.jsonl").open("a") as f:
                 f.write(json.dumps(run) + "\n")
-            print(f"{METHODS[method][0]:15} {scene.stem} seed {seed}: "
-                  f"{'solved' if run['success'] else run['failure']} in {run['wall']:.1f} s", flush=True)
+            print(f"{METHODS[method][0]:15} {scene.stem} seed {seed}: {outcome(run)}", flush=True)
         return run["success"]
 
     async def climb(method, family):
@@ -189,42 +161,49 @@ def report(runs: dict) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--cpus", type=lambda s: s.split(","), default=[], help="one run at a time on each, e.g. 0,2,4,6")
     ap.add_argument("--methods", type=lambda s: s.split(","), default=list(METHODS), help=", ".join(METHODS))
     ap.add_argument("--families", type=lambda s: s.split(","), default=list(FAMILIES), help=", ".join(FAMILIES))
+    ap.add_argument("--smallest", action="store_true", help="only the smallest scene of each family")
     ap.add_argument("--seeds", type=parse_seeds, default=parse_seeds("1-3"), help="default 1-3")
     ap.add_argument("--time-limit", type=float, default=300.0, help="s per run (300)")
     ap.add_argument("--memory", type=float, default=8.0, help="GB per run (8)")
+    ap.add_argument("--jobs", type=int, help="runs at a time (one per core, or as many as there is --memory for)")
+    ap.add_argument("--cpus", type=lambda s: s.split(","), help="one run at a time on each of these, e.g. 0,2,4,6")
     ap.add_argument("--build", type=Path, nargs="+", default=[ROOT / "build"], help="folders with the solvers (build)")
-    ap.add_argument("--out", type=Path, default=ROOT / "results" / "compare", help="default results/compare")
+    ap.add_argument("--out", type=Path, default=ROOT / "results" / "compare", help="(results/compare)")
+    ap.add_argument("--tables", action="store_true", help="no runs, only the tables and the plots' data")
     a = ap.parse_args()
     for unknown in (*(set(a.methods) - set(METHODS)), *(set(a.families) - set(FAMILIES))):
         ap.error(f"no method or family {unknown}")
     files = {m: a.out / f"{m}.jsonl" for m in METHODS}
-    runs = {m: [json.loads(line) for line in f.open()] if f.exists() else [] for m, f in files.items()}
-    if a.cpus:
+    runs = {m: read_runs(f) if f.exists() else [] for m, f in files.items()}
+    if not a.tables:
         if any((r["time_limit"], r["memory_limit"]) != (a.time_limit, a.memory) for rs in runs.values() for r in rs):
             ap.error(f"{a.out} has runs with other limits: choose another --out")
-        check_limits(a.cpus, a.memory)
+        cpus = a.cpus or fast_cpus(a.jobs or room_for(a.memory))
+        check_limits(cpus, a.memory)
         solvers = {}
         for m in a.methods:
             _, name, options = METHODS[m]
             path = next((folder / name for folder in a.build if (folder / name).exists()), None)
             if not path:
-                ap.error(f"no {name}: name its folder with --build, or leave {m} out of --methods")
-            build = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+                ap.error(f"no {name}: build it first (see the README), or name its folder with --build")
+            build = build_id(path)
             if any(r["build"] != build for r in runs[m]):
                 ap.error(f"{files[m]} has runs of another build of {name}: move it away, or choose another --out")
             solvers[m] = [path.resolve(), *options], build
             (a.out / "plans" / m).mkdir(parents=True, exist_ok=True)
-        scenes = {f: {size: scene_file(f, size) for size in FAMILIES[f][2]} for f in a.families}
-        asyncio.run(compare(solvers, scenes, a.seeds, a.time_limit, a.memory, a.cpus, a.out, runs))
+        scenes = {f: {size: scene_file(f, size) for size in FAMILIES[f][2][:1 if a.smallest else None]}
+                  for f in a.families}
+        print(f"{len(cpus)} runs at a time, on CPU {', '.join(cpus)}", flush=True)
+        stop_at_ctrl_c()
+        asyncio.run(compare(solvers, scenes, a.seeds, a.time_limit, a.memory, cpus, a.out, runs))
     if not any(runs.values()):
-        ap.error(f"no runs in {a.out} yet: give --cpus")
-    (a.out / "comparison.md").write_text(report(runs), encoding="utf-8")
-    aggregate([(METHODS[m][0], files[m]) for m in METHODS if runs[m]], a.out / "results.json",
-              {f: label for f, (label, *_) in FAMILIES.items()})
-    print(f"wrote {a.out / 'comparison.md'}")
+        ap.error(f"no runs in {a.out}")
+    text = report(runs)
+    (a.out / "comparison.md").write_text(text, encoding="utf-8")
+    print(f"\n{text}\nwrote {a.out / 'comparison.md'}")
+    aggregate([(METHODS[m][0], files[m]) for m in METHODS if runs[m]], a.out / "results.json")
 
 
 if __name__ == "__main__":

@@ -519,7 +519,10 @@ TEST_CASE("Every shipped scene has a task plan") {
         INFO(e.path().filename().string());
         const auto scene = Scene::load(e.path().string());
         const Capabilities caps(scene, scene.makeArms());
-        const auto hg = TaskHypergraph::build(caps);
+        auto hg = TaskHypergraph::build(caps);
+        if (e.path().filename().string().starts_with("lab-exchange-")) // no arm reaches both ends of a culture's way
+            for (const auto &spot : scene.placement_regions)
+                hg.expandMoveOut(caps, spot.object, poseFromRpy((spot.min + spot.max) / 2, Eigen::Vector3d::Zero()));
         const Heuristic h(hg);
         for (int o = 0; o < hg.numObjects(); ++o)
             REQUIRE(h(hg.startElement(o)) < Heuristic::kInfinity);

@@ -70,10 +70,11 @@ TEST_CASE("Every shipped scene loads and its start state is collision free") {
         const auto scene = lazydash::Scene::load(file.string());
         REQUIRE_FALSE(scene.arms.empty());
         REQUIRE_FALSE(scene.objects.empty());
-        // Two grasps; the Shelf-wall scenes add their quarter turns, the Lab inspection scenes the tool.
+        // Two grasps; the Shelf-wall scenes add their quarter turns, the Lab inspection scenes the tool. In Lab
+        // exchange two kinds of arms hold three kinds of objects.
         const auto name = file.filename().string();
         const bool four = name.find("shelf-wall") != std::string::npos || name.starts_with("lab-inspection-");
-        REQUIRE(scene.grasps.size() == (four ? 4u : 2u));
+        REQUIRE(scene.grasps.size() == (name.starts_with("lab-exchange-") ? 12u : four ? 4u : 2u));
 
         CollisionChecker cc(CollisionChecker::Backend::Spheres);
         scene.applyObstacles(cc);

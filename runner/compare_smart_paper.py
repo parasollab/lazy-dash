@@ -9,12 +9,11 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from run_trials import ROOT, STEPS_PER_SECOND
+from run_trials import ROOT, STEPS_PER_SECOND, read_runs
 
 PAPER = ROOT / "runner" / "data" / "smart_paper.csv"
 # Named as in smart_paper.csv: label, our value, digits.
@@ -27,8 +26,7 @@ def load(paths: list[Path]) -> dict:
     """(benchmark, setup, strategy) -> trials."""
     groups = defaultdict(list)
     for path in paths:
-        for line in path.read_text().splitlines():
-            t = json.loads(line)
+        for t in read_runs(path):
             benchmark, setup = ("swap", "3x2") if t["scene"] == "swap" else t["scene"].split("-")[:2]
             groups[benchmark, setup, path.stem].append(t)
     return groups

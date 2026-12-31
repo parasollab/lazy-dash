@@ -74,11 +74,11 @@ struct SmartResult : LazyDashResult {
 /// The cost of a solution is its makespan. The arms start each motion in the tree together
 /// and wait for the last one, which counts. The paper defines the cost as the longest path
 /// of an arm, but reports durations that grow with the number of steps also if most arms
-/// wait; the implementation in PPL (reference/smart-ppl) adds up the longest motions, too.
+/// wait; the implementation in PPL adds up the longest motions, too.
 ///
 /// Choices where the paper leaves something open, and differences from it:
-/// - It gives no value for arm_bias. With 0.8, durations are like those in the paper; with
-///   0.5, as in PPL, they are longer.
+/// - It gives no value for arm_bias. With 0.8, durations are within 30 % of the paper's;
+///   with 0.5, as in PPL, they are longer.
 /// - T_max = r k steps can be too few (two arms and two objects may need 6). If there is
 ///   no solution, the integer program is repeated with twice as many, up to three times.
 /// - Every integer program is solved to the end (with HiGHS), since the paper mentions no

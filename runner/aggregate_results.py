@@ -1,7 +1,8 @@
-r"""Aggregate trials for the results browser (viewer/results.html).
+"""Turn runs into the data of the plots in viewer/results.html. run_eval.sh and compare_methods.py do so themselves.
 
-  python3 runner/aggregate_results.py lazydash=results/trials.jsonl \
-      [--out results/paper/results.json]
+  python3 runner/aggregate_results.py lazydash=results/trials.jsonl --out results/mine/results.json
+
+Takes the scenes of the benchmarks (families.py), and scenes generated with the same names.
 """
 from __future__ import annotations
 
@@ -12,8 +13,9 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from compare_lazydash_paper import FAMILIES, OURS_PER_PAPER_STEP, family, paper_rows
-from run_trials import ROOT
+from compare_lazydash_paper import OURS_PER_PAPER_STEP, paper_rows
+from families import FAMILIES, family_of
+from run_trials import ROOT, read_runs
 
 FORMAT = "lazydash.results/1"
 
@@ -66,16 +68,12 @@ def point(objects, rows, ok, keys, scale=None):
 
 
 def load_trials(path: Path):
-    """Family key -> rows."""
+    """(family, objects) -> runs."""
     out = defaultdict(list)
-    with path.open(encoding="utf-8") as f:
-        for line in f:
-            if not line.strip():
-                continue
-            r = json.loads(line)
-            key = (r["family"], r["objects"]) if "family" in r else family(r["scene"])
-            if key:
-                out[key].append(r)
+    for r in read_runs(path):
+        key = (r["family"], r["objects"]) if "family" in r else family_of(r["scene"])
+        if key:
+            out[key].append(r)
     return out
 
 
@@ -83,22 +81,24 @@ def slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "series"
 
 
-def aggregate(trials, out: Path, labels=None) -> None:
-    """`trials`: label and file of each series. `labels`: family id -> label, in order; the paper's if not given."""
+def aggregate(trials, out: Path) -> None:
+    """`trials`: label and file of each series."""
     series, points = [], defaultdict(dict)  # points[family][series id] -> [point]
     for label, path in trials:
         fams = load_trials(path)
+        if not fams:
+            print(f"{path} has no scenes of the benchmarks: see its table with runner/summarize.py")
         sid = slug(label)
         while any(s["id"] == sid for s in series):
             sid += "-2"
-        series.append({"id": sid, "label": label, "source": path.as_posix(), "runs": sum(len(r) for r in fams.values())})
+        runs = sum(len(r) for r in fams.values())
+        series.append({"id": sid, "label": label, "source": path.as_posix(), "runs": runs})
         for (fam, n), rows in fams.items():
             ok = [r for r in rows if r.get("success")]
             keys = DASH_KEYS if any(r.get("planner", "").endswith("mm-dash") for r in rows) else OUR_KEYS
             points[fam].setdefault(sid, []).append(point(n, rows, ok, keys, {"makespan": OURS_PER_PAPER_STEP}))
 
-    labels = labels or dict(FAMILIES)
-    wanted = set(points) or set(labels)
+    wanted = set(points) or set(FAMILIES)
     paper = {"id": "paper", "label": "Lazy-DaSH (paper)", "source": "runner/data/paper_runs.csv",
              "reference": True, "runs": 0}
     for (fam, n), rows in paper_rows().items():
@@ -108,23 +108,23 @@ def aggregate(trials, out: Path, labels=None) -> None:
         points[fam].setdefault("paper", []).append(point(n, rows, ok, PAPER_KEYS))
         paper["runs"] += len(rows)
 
-    order = {f: i for i, f in enumerate(labels)}
     families = []
-    for fam in sorted(points, key=lambda f: (order.get(f, len(order)), f)):
+    for fam in sorted(points, key=list(FAMILIES).index):
         pts = {sid: sorted(ps, key=lambda p: p["objects"]) for sid, ps in points[fam].items()}
-        families.append({"id": fam, "label": labels.get(fam, fam), "points": pts})
+        families.append({"id": fam, "label": FAMILIES[fam][0], "points": pts})
     doc = {"format": FORMAT, "paper_step": rnd(OURS_PER_PAPER_STEP), "series": [paper] + series, "families": families}
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline="\n") as f:
         json.dump(doc, f, separators=(",", ":"))
         f.write("\n")
-    print(f"wrote {out}: {len(families)} families, {len(series)} series + paper")
+    print(f"wrote {out}")
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("trials", nargs="*", help="LABEL=PATH or PATH (JSONL)")
-    ap.add_argument("--out", type=Path, default=ROOT / "results" / "paper" / "results.json")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("trials", nargs="*", metavar="[LABEL=]FILE", help="files of run_trials.py, a curve for each")
+    ap.add_argument("--out", type=Path, default=ROOT / "results" / "paper" / "results.json",
+                    help="(results/paper/results.json)")
     a = ap.parse_args()
     named = [arg.rpartition("=")[::2] if "=" in arg else ("", arg) for arg in a.trials]
     aggregate([(label or Path(path).stem, Path(path)) for label, path in named], a.out)

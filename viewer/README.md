@@ -7,13 +7,13 @@ from a CDN and draw with WebGL, so the browser needs network access and graphics
   collisions, and blocks that no arm can pick, place or hand over. These are quick tests;
   `build/check_scene <scene>` tests the grasps.
 - **Scene builder** (`scene.html?new=1`, or the Build tab on any scene): adds arms, blocks, walls,
-  boxes and pillars, which the mouse then drags into place. Save asks where to put the file and
-  shows the command that solves it.
+  boxes and pillars, which the mouse then drags into place. Examples has scenes to start from. Save asks
+  where to put the file and shows the command that solves it.
 - **Result viewer** (`result.html`): plays back what `lazydash_solve --out` or one of the baselines
   writes, with the arms' timeline. Keys: space, arrows, `,` and `.`.
 - **Results browser** (`results.html`): planning time, representation size, success and makespan against
-  the paper's runs, or of all methods. It reads the `results.json` of `runner/run_eval.sh paper` and
-  `runner/compare_methods.py`; `runner/aggregate_results.py` makes one of any other trials.
+  the paper's runs, or of all methods. It lists the `results.json` files that [`runner/run_eval.sh`](../runner/README.md)
+  writes; `runner/aggregate_results.py` makes one of any other trials.
 
 Each page takes `?file=<path in the repository>`, for example
 `scene.html?file=resources/scenes/paper/sorting-4robots-4objects.json`.

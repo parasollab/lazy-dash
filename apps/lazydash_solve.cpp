@@ -32,8 +32,9 @@ void printUsage(std::ostream &out) {
         << "  --roadmap-samples N   samples in a new roadmap (" << p.roadmap.initial_samples << ")\n";
 }
 
-/// Name the objects that no sequence of picks, handovers and places brings to a goal.
-void printUnreachable(const std::string &scene_path, const lazydash::Scene &scene) {
+/// Name the objects that no sequence of picks, handovers and places brings to a goal. Only if the planner found
+/// no more task plans (`exhausted`) does this take the resting places into account that it had added halfway.
+void printUnreachable(const std::string &scene_path, const lazydash::Scene &scene, bool exhausted) {
     const lazydash::Capabilities caps(scene, scene.makeArms());
     const auto hg = lazydash::TaskHypergraph::build(caps);
     const lazydash::Heuristic h(hg);
@@ -48,16 +49,18 @@ void printUnreachable(const std::string &scene_path, const lazydash::Scene &scen
     for (int o = 0; o < hg.numObjects(); ++o) {
         if (h(hg.startElement(o)) < lazydash::Heuristic::kInfinity)
             continue;
-        any = true;
         const auto &object = scene.objects[static_cast<std::size_t>(o)];
         bool goal = false;
         for (const auto &pose : object.goals)
             goal = goal || graspable(pose);
-        std::cerr << object.name << ": "
-                  << (!graspable(object.start) ? "no arm can grasp it at its start"
-                      : !goal                  ? "no arm can place it at a goal"
-                                               : "no handovers and resting places lead from its start to a goal")
-                  << "\n";
+        const char *reason = !graspable(object.start) ? "no arm can grasp it at its start"
+                             : !goal                  ? "no arm can place it at a goal"
+                             : exhausted ? "no handovers and resting places lead from its start to a goal"
+                                         : nullptr;
+        if (!reason)
+            continue;
+        any = true;
+        std::cerr << object.name << ": " << reason << "\n";
     }
     if (any)
         std::cerr << "for each arm's reach and grasps: check_scene " << scene_path << "\n";
@@ -117,7 +120,7 @@ int run(int argc, char **argv) {
             std::cerr << line << "\n";
     std::cout << lazydash::statsJson(result) << std::endl;
     if (!result.success)
-        printUnreachable(scene_path, scene);
+        printUnreachable(scene_path, scene, result.failure == "H_T exhausted under C_T");
     if (!out.empty())
         cli::writeOutput(out, lazydash::resultJson(scene, result, stride));
     return result.success ? 0 : 1;

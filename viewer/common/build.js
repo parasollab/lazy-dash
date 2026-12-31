@@ -37,6 +37,36 @@ export function newScene() {
   addBlock(doc);
   return doc;
 }
+/** Larger scenes to start from, by name: a label and what they add to a new one. They solve as they are, too. */
+export const EXAMPLES = {
+  "wall": ["Two arms pass blocks over a wall", doc => {
+    addScenery(doc, "wall");
+    carry(doc, [-0.7, 0.5], [0.7, 0.5]);
+  }],
+  "tower": ["Two arms move a tower", doc => {
+    doc.lazydash.objects = [];
+    for (let i = 0; i < 3; i++) carry(doc, [-1.1, 0.3], [1.1, -0.3]);
+  }],
+  "four-arms": ["Four arms around a pillar", doc => {
+    doc.lazydash.objects = [];
+    for (const x of [-0.7, 0.7]) { const arm = addArm(doc); placeAt(doc, arm, x, 1.3); }
+    addScenery(doc, "pillar");
+    for (const x of [-1, 1]) for (const y of [-1, 1]) // from every arm to the one across
+      carry(doc, [1.05 * x, 0.65 + 0.9 * y], [-1.05 * x, 0.65 - 0.6 * y]);
+  }],
+};
+export function example(name) {
+  const doc = newScene();
+  EXAMPLES[name][1](doc);
+  doc.name = name;
+  return doc;
+}
+/** Add a block that goes from one place (x, y) to another, each on top of what is there. */
+function carry(doc, from, to) {
+  const { index } = addBlock(doc);
+  placeAt(doc, { kind: "object", index }, ...from);
+  placeAt(doc, { kind: "goal", index, goal: 0 }, ...to);
+}
 
 /* ---------- parts and where they are ---------- */
 export function parts(doc) {

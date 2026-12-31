@@ -1,6 +1,9 @@
 """Serve the browser viewers (viewer/) over http://127.0.0.1 and open them.
 
-  python viewer/serve.py [--port 8765] [--no-browser]
+  python3 viewer/serve.py [--port 8765] [--no-browser]
+
+If it runs on another machine, forward the port and open the address on yours:
+ssh -L 8765:127.0.0.1:8765 <machine>
 
 Serves the repository root, plus /api/info, /api/list and /api/save (resources/scenes/ only).
 """
@@ -9,6 +12,7 @@ from __future__ import annotations
 import argparse
 import http.server
 import json
+import re
 import socketserver
 import sys
 import threading
@@ -65,7 +69,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.reply(404, {"error": f"no folder {rel}"})
             files = sorted(p for p in folder.rglob("*") if p.suffix in (".json", ".jsonl") and p.is_file())
             return self.reply(200, {"files": [{"path": p.relative_to(ROOT).as_posix()} for p in files]})
+        path = Path(self.translate_path(self.path))
+        part = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        if part and path.is_file():
+            return self.send_part(path, int(part[1]), int(part[2] or path.stat().st_size))
         return super().do_GET()
+
+    def send_part(self, path: Path, first: int, last: int):
+        """Part of a file: a browser needs this to jump within a video."""
+        size = path.stat().st_size
+        last = min(last, size - 1)
+        if first > last:
+            return self.send_error(416)
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
+        self.send_header("Content-Length", str(last - first + 1))
+        self.end_headers()
+        with path.open("rb") as f:
+            f.seek(first)
+            self.wfile.write(f.read(last - first + 1))
 
     def do_POST(self):
         url = urlparse(self.path)
@@ -94,9 +117,13 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     request_queue_size = 128  # a page asks for many files at once, and Windows refuses those over the default 5
     allow_reuse_address = sys.platform != "win32"  # on Windows it would share a busy port
 
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):  # browsers often stop in the middle of a video
+            super().handle_error(request, client_address)
+
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()

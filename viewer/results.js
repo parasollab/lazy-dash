@@ -1,6 +1,6 @@
-// Results browser: curves against the paper's runs, from the JSON written by
+// Results browser: curves against the paper's runs, from the results.json written by
 // runner/aggregate_results.py. Medians over solved runs with interquartile bands.
-import { $, h, fmt, debounce, flash, initTheme, fileInput, dropFiles, fetchText, query, setQuery } from "./common/util.js";
+import { $, h, fmt, debounce, flash, initTheme, fileInput, dropFiles, fileSelect, fetchText, query, setQuery } from "./common/util.js";
 import { linePlot, domain, SERIES_COLORS } from "./common/chart.js";
 
 initTheme($("theme"));
@@ -22,7 +22,7 @@ const hidden = { series: new Set(), families: new Set() };
 try { const v = (location.hash || "").slice(1); if (VIEWS.some(([k]) => k === v)) view = v; } catch (e) { /* no hash */ }
 
 /* ---------- loading ---------- */
-function load(text, name) {
+function load(text, name, path) {
   let d;
   try { d = JSON.parse(text); } catch (e) { return flash(`Not JSON: ${e.message}`); }
   if (d.format !== "lazydash.results/1" || !Array.isArray(d.families)) return flash("Not an aggregate_results.py file (format lazydash.results/1).");
@@ -31,16 +31,20 @@ function load(text, name) {
   hidden.families.clear();
   $("file").textContent = name;
   $("file").title = name;
+  setQuery("file", path);
+  $("pick").value = path || "";
   controls();
   render();
 }
 fileInput($("open"), ".json,application/json", async f => load(await f.text(), f.name));
 dropFiles(async f => load(await f.text(), f.name));
+const openPath = path => fetchText(path).then(t => load(t, path, path));
 
 /* ---------- controls ---------- */
 const seriesList = () => DATA.series.map((s, i) => ({ ...s,
   color: s.reference ? "var(--paper)" : SERIES_COLORS[(i - 1) % SERIES_COLORS.length],
-  dash: s.reference ? "5 4" : null, hollow: !!s.reference, short: s.reference ? "paper" : s.label }));
+  dash: s.reference ? "5 4" : null, hollow: !!s.reference, short: s.reference ? "paper" : s.label }))
+  .filter(s => s.runs); // the paper has none of the extra scenes
 function controls() {
   const tabs = $("tabs");
   tabs.replaceChildren(...VIEWS.map(([k, label]) => h("button", { class: "tab", type: "button", role: "tab",
@@ -143,9 +147,11 @@ function render() {
 addEventListener("resize", debounce(render, 150));
 
 /* ---------- start ---------- */
-const initial = query("file") || DEFAULT;
-fetchText(initial).then(t => { setQuery("file", initial === DEFAULT ? null : initial); load(t, initial); }).catch(() => {
+const files = (await fileSelect($("pick"), "results", p => p.endsWith("/results.json"),
+  path => openPath(path).catch(e => { flash(e.message); $("pick").value = query("file") || ""; }))).map(f => f.path);
+const initial = query("file") || (files.includes(DEFAULT) ? DEFAULT : files[0]) || DEFAULT;
+openPath(initial).catch(() => {
   $("main").replaceChildren(h("div", { class: "empty" },
-    h("p", {}, `No aggregated results at ${initial}. Drop one here or open it, or write it with:`),
-    h("p", {}, h("code", {}, "python3 runner/aggregate_results.py lazydash=results/paper/trials.jsonl"))));
+    h("p", {}, `No results at ${initial}. ${files.length ? "Pick others above, or" : "Open or drop a results.json, or"} make them with:`),
+    h("p", {}, h("code", {}, "runner/run_eval.sh"))));
 });

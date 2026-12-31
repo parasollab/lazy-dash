@@ -6,33 +6,16 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import math
-import re
 import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from run_trials import ROOT, STEPS_PER_SECOND
+from families import FAMILIES, family_of
+from run_trials import ROOT, STEPS_PER_SECOND, read_runs
 
 PAPER_RUNS = ROOT / "runner" / "data" / "paper_runs.csv"
 OURS_PER_PAPER_STEP = STEPS_PER_SECOND * math.pi / 100  # ours at 1 rad/s; the paper's runs: 100/pi steps/rad
-
-# The paper's scenarios: family id (scene-name prefix) and label.
-FAMILIES = [
-    ("sorting-4robots", "Sorting: 4 robots"), ("sorting-9robots", "Sorting: 9 robots"),
-    ("sorting-16robots", "Sorting: 16 robots"), ("wall-2walls", "Wall: 8 robots / 2 walls"),
-    ("wall-4walls", "Wall: 8 robots / 4 walls"), ("wall-6walls", "Wall: 8 robots / 6 walls"),
-    ("shelf-wall-2robots", "Shelf-wall: 2 robots / 2 shelves"),
-    ("shelf-wall-4robots", "Shelf-wall: 4 robots / 4 shelves"),
-    ("stocking-2layers", "Stocking: 2 robots / 2 layers"), ("stocking-3layers", "Stocking: 2 robots / 3 layers"),
-]
-
-
-def family(scene: str) -> tuple[str, int] | None:
-    """(family id, objects) of a paper scene name such as sorting-4robots-16objects."""
-    m = re.match(r"(sorting-\d+robots|wall-\d+walls|shelf-wall-\d+robots|stocking-\d+layers)-(\d+)objects", scene)
-    return (m.group(1), int(m.group(2))) if m else None
 
 
 def median(xs):
@@ -62,9 +45,8 @@ def load_paper():
 def load_ours(path: Path):
     """(family, objects) -> summary; makespan in the paper's timesteps."""
     groups = defaultdict(list)
-    for line in path.read_text().splitlines():
-        r = json.loads(line)
-        key = family(r["scene"])
+    for r in read_runs(path):
+        key = family_of(r["scene"])
         if key:
             groups[key].append(r)
     out = {}
@@ -94,8 +76,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "comparison")
     args = ap.parse_args()
     paper, ours = load_paper(), load_ours(args.trials)
-    order = {f: i for i, (f, _) in enumerate(FAMILIES)}
-    keys = sorted(ours, key=lambda k: (order.get(k[0], len(order)), k[1]))
+    keys = sorted(ours, key=lambda k: (list(FAMILIES).index(k[0]), k[1]))
     args.out.mkdir(parents=True, exist_ok=True)
     header = ["scenario", "objects", "runs", "success", "paper success", "time s", "paper time s",
               "makespan", "paper makespan", "makespan / paper", "H_T V", "paper H_T V"]

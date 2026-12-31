@@ -1,16 +1,16 @@
-"""Per-scene summary of a trials file, as a Markdown table.
+"""A table of the runs in a file of run_trials.py: one line per scene.
 
   python3 runner/summarize.py results/extra/trials.jsonl
 """
 from __future__ import annotations
 
 import argparse
-import json
+import re
 import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from run_trials import STEPS_PER_SECOND
+from run_trials import STEPS_PER_SECOND, read_runs
 
 
 def main() -> None:
@@ -18,14 +18,12 @@ def main() -> None:
     ap.add_argument("trials", type=Path)
     a = ap.parse_args()
     rows = defaultdict(list)
-    for line in a.trials.read_text().splitlines():
-        if line.strip():
-            r = json.loads(line)
-            rows[r["scene"]].append(r)
+    for r in read_runs(a.trials):
+        rows[r["scene"]].append(r)
     print("| scene | solved | planning s (median / max) | makespan s | task constraints |")
     print("|---|---|---|---|---|")
     total = solved = 0
-    for scene in sorted(rows):
+    for scene in sorted(rows, key=lambda name: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", name)]):
         rs = rows[scene]
         ok = [r for r in rs if r.get("success")]
         total, solved = total + len(rs), solved + len(ok)

@@ -1,16 +1,22 @@
-r"""Run a solver over scenes x seeds, in parallel, resumable. Runs only on Linux.
+r"""Run a solver over scenes x seeds, several runs at a time. Runs only on Linux.
 
   python3 runner/run_trials.py --scenes resources/scenes/paper/sorting-4robots-*.json \
-      --seeds 1-50 --jobs 24 --time-limit 1800 --out results/trials.jsonl
+      --seeds 1-50 --time-limit 1800 --out results/trials.jsonl
+  python3 runner/summarize.py results/trials.jsonl
+
+Adds a line to --out for every run. If it is stopped, the same command goes on where it was; with more
+seeds or scenes, it runs those that are missing.
 """
 from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
 import glob
+import hashlib
 import json
 import os
 import queue
+import re
 import signal
 import subprocess
 import tempfile
@@ -31,6 +37,34 @@ def parse_seeds(text: str) -> list[int]:
         else:
             seeds.append(int(part))
     return seeds
+
+
+def read_runs(path: Path) -> list[dict]:
+    """The runs in a file that this script or compare_methods.py wrote."""
+    if not path.exists():
+        raise SystemExit(f"no file {path}")
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def build_id(solver: Path) -> str:
+    """Tells builds of a solver apart, so that their runs do not get into one file."""
+    if not solver.is_file():
+        raise SystemExit(f"no solver {solver}: build it first, see the README")
+    return hashlib.sha256(solver.read_bytes()).hexdigest()[:12]
+
+
+def room_for(memory: float) -> int:
+    """How many runs of `memory` GB there is memory for now."""
+    available = re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())
+    return max(1, int(int(available[1]) / 2**20 / memory))
+
+
+def stop_at_ctrl_c() -> None:
+    """End with ctrl-c, and the runs with this script, instead of going on with those that wait."""
+    def stop(*_):
+        print("\nStopped. The same command goes on from here.", flush=True)
+        os._exit(130)
+    signal.signal(signal.SIGINT, stop)
 
 
 def limited(command: list, cpu: str | None, memory: float | None) -> list:
@@ -81,29 +115,40 @@ def run_one(command: list, scene: Path, seed: int, time_limit: float, cpu: str |
     return record | {"wall": wall, "cpu": used.ru_utime + used.ru_stime, "memory": used.ru_maxrss / 2**20}
 
 
+def outcome(run: dict) -> str:
+    return ("solved" if run["success"] else f"not solved ({run['failure']})") + f" in {run['wall']:.1f} s"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scenes", nargs="+", required=True, help="scene files or globs")
-    ap.add_argument("--seeds", default="1-10")
-    ap.add_argument("--jobs", type=int, default=8)
-    ap.add_argument("--cpus", type=lambda s: s.split(","), help="for timings: one job per CPU of this list, e.g. 2,4,6")
-    ap.add_argument("--time-limit", type=float, default=300.0)
-    ap.add_argument("--solver", type=Path, default=ROOT / "build" / "lazydash_solve")
+    ap.add_argument("--seeds", type=parse_seeds, default=parse_seeds("1-10"), help="such as 1-10 or 1,4,7 (1-10)")
+    ap.add_argument("--jobs", type=int, help="runs at a time (one per CPU, or as many as there is --memory for)")
+    ap.add_argument("--cpus", type=lambda s: s.split(","), help="for timings: one run at a time on each, e.g. 2,4,6")
+    ap.add_argument("--time-limit", type=float, default=300.0, help="s per run (300)")
+    ap.add_argument("--memory", type=float, help="GB per run (no limit)")
+    ap.add_argument("--solver", type=Path, default=ROOT / "build" / "lazydash_solve", help="(build/lazydash_solve)")
     ap.add_argument("--solver-args", type=str.split, default=[], help="more options for it, as one string")
-    ap.add_argument("--out", type=Path, default=ROOT / "results" / "trials.jsonl")
+    ap.add_argument("--out", type=Path, default=ROOT / "results" / "trials.jsonl", help="(results/trials.jsonl)")
     args = ap.parse_args()
 
-    scenes = sorted({Path(p) for pattern in args.scenes for p in glob.glob(pattern)})
-    seeds = parse_seeds(args.seeds)
+    scenes = set()
+    for pattern in args.scenes:
+        found = glob.glob(pattern)
+        if not found:
+            ap.error(f"no scene {pattern}")
+        scenes.update(map(Path, found))
+    settings = {"build": build_id(args.solver), "options": args.solver_args, "time_limit": args.time_limit,
+                "memory_limit": args.memory}
+    old = read_runs(args.out) if args.out.exists() else []
+    if any({k: r.get(k) for k in settings} != settings for r in old):
+        ap.error(f"{args.out} has runs of another build or with other options: move it away, or choose another --out")
+    done = {(r["scene"], r["seed"]) for r in old}
+    todo = [(s, seed) for s in sorted(scenes) for seed in args.seeds if (s.stem, seed) not in done]
+    most = len(os.sched_getaffinity(0))
+    cpus = args.cpus or [None] * (args.jobs or min(most, room_for(args.memory) if args.memory else most))
+    check_limits(set(cpus), args.memory)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    done = set()
-    if args.out.exists():
-        for line in args.out.read_text().splitlines():
-            r = json.loads(line)
-            done.add((r["scene"], r["seed"]))
-    todo = [(s, seed) for s in scenes for seed in seeds if (s.stem, seed) not in done]
-    cpus = args.cpus or [None] * args.jobs
-    check_limits(set(cpus))
     free = queue.Queue()
     for cpu in cpus:
         free.put(cpu)
@@ -111,20 +156,26 @@ def main() -> None:
     def trial(scene: Path, seed: int) -> dict:
         cpu = free.get()
         try:
-            return run_one([args.solver.resolve(), *args.solver_args], scene, seed, args.time_limit, cpu)
+            return run_one([args.solver.resolve(), *args.solver_args], scene, seed, args.time_limit, cpu, args.memory)
         finally:
             free.put(cpu)
 
-    jobs = free.qsize()
-    print(f"{len(todo)} trials to run ({len(done)} done), {jobs} jobs")
-    with cf.ThreadPoolExecutor(max_workers=jobs) as pool, args.out.open("a") as out:
+    if not todo:
+        return print(f"nothing to run: {args.out} has all of these runs")
+    print(f"{len(todo)} runs, {len(cpus)} at a time" + f"; {args.out} has {len(done)} already" * bool(done), flush=True)
+    stop_at_ctrl_c()
+    start, solved = time.time(), 0
+    with cf.ThreadPoolExecutor(max_workers=len(cpus)) as pool, args.out.open("a", encoding="utf-8") as out:
         futures = [pool.submit(trial, s, seed) for s, seed in todo]
-        for i, fut in enumerate(cf.as_completed(futures), 1):
-            r = fut.result()
+        for i, future in enumerate(cf.as_completed(futures), 1):
+            r = future.result() | settings
+            solved += r["success"]
             out.write(json.dumps(r) + "\n")
             out.flush()
-            print(f"[{i}/{len(todo)}] {r['scene']} seed {r['seed']}: success {r.get('success')} "
-                  f"in {r['wall']:.1f} s ({r.get('failure', '')})", flush=True)
+            left = (time.time() - start) / i * (len(todo) - i)
+            print(f"[{i}/{len(todo)}] {r['scene']} seed {r['seed']}: {outcome(r)}"
+                  + f"; about {left / 60:.0f} min left" * (left > 60), flush=True)
+    print(f"{solved} of {len(todo)} solved, see {args.out}")
 
 
 if __name__ == "__main__":

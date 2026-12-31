@@ -1,10 +1,10 @@
-r"""The results page (runner/report/index.html): results against the paper's runs, videos, timelines.
+"""A page with videos and timelines of ten of the paper's scenes, and the results next to the paper's.
 
-  python3 runner/make_report.py --trials results/paper/trials.jsonl \
-      --scenes results/videos --out results/report
+  runner/run_eval.sh paper
+  runner/make_videos.sh
+  python3 runner/make_report.py
 
---scenes is what runner/make_videos.sh wrote. Publish the --out folder, or view it with
-python3 -m http.server -d results/report
+Open it with python3 viewer/serve.py at http://127.0.0.1:8765/results/report/, or publish the folder.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import shutil
 from pathlib import Path
 
 from compare_lazydash_paper import load_ours, load_paper
-from run_trials import STEPS_PER_SECOND
+from run_trials import ROOT, STEPS_PER_SECOND
 
 # (tab id, label, [(paper family, label, representative scene, robots)]); videos are named by family.
 TABS = [
@@ -56,18 +56,20 @@ def scene_data(path: Path):
         "planning_s": s["planning_time"],
         "transitions": sum(1 for t in steps if t.startswith(("pick", "place", "handover"))),
         "handovers": sum(1 for t in steps if t.startswith("handover")),
-        "stats": {k: s[k] for k in ("task_query_time", "task_conflict_time", "motion_query_time", "conflict_resolution_time",
-                                    "task_constraints", "motion_constraints", "outer_iterations",
-                                    "hh_conflicts", "hv_conflicts", "move_outs")},
+        "stats": {k: s[k] for k in ("task_query_time", "task_conflict_time", "motion_query_time",
+                                    "conflict_resolution_time", "task_constraints", "motion_constraints",
+                                    "outer_iterations", "hh_conflicts", "hv_conflicts", "move_outs")},
         "timeline": timeline,
     }
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--trials", type=Path, required=True)
-    ap.add_argument("--scenes", type=Path, required=True)
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--trials", type=Path, default=ROOT / "results" / "paper" / "trials.jsonl",
+                    help="of runner/run_eval.sh paper (results/paper/trials.jsonl)")
+    ap.add_argument("--scenes", type=Path, default=ROOT / "results" / "videos",
+                    help="what runner/make_videos.sh wrote (results/videos)")
+    ap.add_argument("--out", type=Path, default=ROOT / "results" / "report", help="(results/report)")
     a = ap.parse_args()
     paper, ours = load_paper(), load_ours(a.trials)
     (a.out / "videos").mkdir(parents=True, exist_ok=True)
@@ -75,16 +77,23 @@ def main() -> None:
     for tid, tlabel, variants in TABS:
         fam = {"id": tid, "label": tlabel, "variants": []}
         for fam_id, vlabel, scene, robots in variants:
+            missing = [f for f in (a.scenes / f"{fam_id}.mp4", a.scenes / f"{scene}.json") if not f.exists()]
+            if missing:
+                print(f"left out {fam_id}: no {missing[0]}, see runner/make_videos.sh")
+                continue
             shutil.copy(a.scenes / f"{fam_id}.mp4", a.out / "videos" / f"{fam_id}.mp4")
             fam["variants"].append({
                 "id": fam_id, "label": vlabel, "robots": robots, "scene": scene, "video": f"videos/{fam_id}.mp4",
                 "results": {"paper": series(paper, fam_id), "ours": series(ours, fam_id)},
                 "run": scene_data(a.scenes / f"{scene}.json"),
             })
-        data["families"].append(fam)
+        if fam["variants"]:
+            data["families"].append(fam)
+    if not data["families"]:
+        raise SystemExit("no videos")
     (a.out / "data.json").write_text(json.dumps(data, separators=(",", ":")))
     shutil.copy(Path(__file__).resolve().parent / "report" / "index.html", a.out / "index.html")
-    print(f"wrote {a.out / 'data.json'}")
+    print(f"wrote {a.out}: python3 viewer/serve.py, then http://127.0.0.1:8765/results/report/")
 
 
 if __name__ == "__main__":

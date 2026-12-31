@@ -1,10 +1,10 @@
-r"""Render a solver's result (--out) as an mp4 (offscreen, pyrender on EGL).
+r"""Render a solver's result (--out) as an mp4.
 
-  PYOPENGL_PLATFORM=egl python3 viewer/render_video.py \
-      resources/scenes/paper/<scene>.json results/videos/<scene>.json \
-      --out results/videos/<scene>.mp4 [--title "Sorting: 4 robots"]
+  python3 viewer/render_video.py resources/scenes/paper/<scene>.json results/<result>.json \
+      --out results/<video>.mp4 [--title "Sorting: 4 robots"]
 
-Needs Linux with EGL and ffmpeg, and numpy, pyrender, trimesh, pycollada, Pillow and PyOpenGL.
+Needs Linux with EGL and ffmpeg (sudo apt install ffmpeg libegl1), and Python packages:
+pip install numpy pyrender trimesh pycollada Pillow PyOpenGL
 """
 from __future__ import annotations
 
@@ -12,16 +12,24 @@ import argparse
 import json
 import math
 import os
+import shutil
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
 
-import numpy as np
-import pyrender
-import trimesh
-from PIL import Image, ImageDraw, ImageFont
+try:
+    import collada  # trimesh reads the arms' meshes with it
+    import numpy as np
+    import pyrender
+    import trimesh
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError as e:
+    sys.exit(f"{e}\n{__doc__}")
+if not shutil.which("ffmpeg"):
+    sys.exit(f"no ffmpeg\n{__doc__}")
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCK_COLORS = [(0.85, 0.12, 0.10), (0.10, 0.70, 0.20), (0.12, 0.25, 0.80), (0.92, 0.92, 0.90)]

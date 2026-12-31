@@ -19,6 +19,7 @@
 .app { grid-template-columns: minmax(0, 1fr) 5px var(--side, 420px); }
 .side { display: grid; grid-template-rows: var(--editor, 58%) 5px minmax(0, 1fr); min-width: 0; min-height: 0; }
 .side .pane { display: flex; flex-direction: column; }
+#example { width: 112px; }
 #build { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
 #build .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--muted); font-size: 12.5px; }
 #build .grow { flex: 1; }
@@ -71,6 +72,7 @@
   <select id="pick" class="sel" hidden aria-label="Scene in the repository" data-placeholder="Scenes in resources/scenes"></select>
   <button id="open" class="btn" type="button">Open file</button>
   <button id="new" class="btn" type="button">New scene</button>
+  <select id="example" class="sel" aria-label="New scene from an example"><option value="">Examples</option></select>
   <span class="file" id="file">No scene loaded</span>
   <button id="watch" class="btn" type="button" aria-pressed="false" disabled
     title="Reload when the file changes on disk (files opened from the repository)">Watch file</button>

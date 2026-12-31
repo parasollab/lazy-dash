@@ -37,6 +37,8 @@ public:
     /// Take the delays of `previous` for unchanged segments, then retime
     /// (warm start after layer 3 replanned some moves).
     void inheritDelays(const TimedSchedule &previous);
+    /// The time before which this schedule and `other`, of the same S_T, are the same.
+    std::size_t sameUntil(const TimedSchedule &other) const;
 
     std::vector<TimedSegment> &segments() { return segments_; }
     const std::vector<TimedSegment> &segments() const { return segments_; }
@@ -88,6 +90,8 @@ private:
         int segment;          // segment whose end defines `time`
     };
     void timeSegment(TimedSegment &s) const;
+    /// The last event of object o until t, or null.
+    const ObjectEvent *lastEvent(int o, std::size_t t) const;
     void rebuildEvents();
 
     const TaskHypergraph &hg_;

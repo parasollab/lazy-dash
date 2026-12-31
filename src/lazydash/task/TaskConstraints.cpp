@@ -8,7 +8,7 @@ bool TaskConstraints::add(TaskConstraint c) {
     for (int i : onPost(c.post))
         if (all_[static_cast<std::size_t>(i)].kind == c.kind &&
             all_[static_cast<std::size_t>(i)].pre == c.pre && all_[static_cast<std::size_t>(i)].via == c.via &&
-            all_[static_cast<std::size_t>(i)].arc == c.arc)
+            all_[static_cast<std::size_t>(i)].arc == c.arc && all_[static_cast<std::size_t>(i)].from == c.from)
             return false;
     by_post_[c.post].push_back(static_cast<int>(all_.size()));
     all_.push_back(std::move(c));
@@ -16,16 +16,7 @@ bool TaskConstraints::add(TaskConstraint c) {
 }
 
 std::size_t TaskConstraints::liftTentative(int max_tier) {
-    std::vector<TaskConstraint> kept;
-    for (auto &c : all_)
-        if (!c.tentative || c.tier > max_tier)
-            kept.push_back(std::move(c));
-    const std::size_t removed = all_.size() - kept.size();
-    all_.clear();
-    by_post_.clear();
-    for (auto &c : kept)
-        add(std::move(c));
-    return removed;
+    return removeIf([&](const TaskConstraint &c) { return c.tentative && c.tier <= max_tier; });
 }
 
 std::size_t TaskConstraints::numTentative(int tier) const {

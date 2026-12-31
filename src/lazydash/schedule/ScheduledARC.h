@@ -3,7 +3,6 @@
 #include "comotion/collision/ConflictChecker.h"
 #include "comotion/planning/ARC.h"
 
-#include <optional>
 #include <vector>
 
 namespace lazydash {

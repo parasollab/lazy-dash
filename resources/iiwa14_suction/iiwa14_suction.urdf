@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot name="iiwa14_suction">
+  <!-- Written by make_iiwa14_suction.py. -->
+  <link name="iiwa_link_0">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_0.stl" />
+      </geometry>
+      <material name="rgba 0.7 0.7 0.7 1">
+        <color rgba="0.7 0.7 0.7 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_0.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iiwa_link_1">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_1.stl" />
+      </geometry>
+      <material name="rgba 0.7 0.7 0.7 1">
+        <color rgba="0.7 0.7 0.7 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_1.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iiwa_link_2">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_2_orange.stl" />
+      </geometry>
+      <material name="rgba 1 0.4235 0.0392 1">
+        <color rgba="1 0.4235 0.0392 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_2_grey.stl" />
+      </geometry>
+      <material name="rgba 0.7 0.7 0.7 1">
+        <color rgba="0.7 0.7 0.7 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_2_orange.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_2_grey.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iiwa_link_3">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_3.stl" />
+      </geometry>
+      <material name="rgba 0.7 0.7 0.7 1">
+        <color rgba="0.7 0.7 0.7 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/band.stl" />
+      </geometry>
+      <material name="rgba 0.6 0.6 0.6 1">
+        <color rgba="0.6 0.6 0.6 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/kuka.stl" />
+      </geometry>
+      <material name="rgba 0.1 0.1 0.1 1">
+        <color rgba="0.1 0.1 0.1 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_3.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/band.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/kuka.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iiwa_link_4">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_4_orange.stl" />
+      </geometry>
+      <material name="rgba 1 0.4235 0.0392 1">
+        <color rgba="1 0.4235 0.0392 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_4_grey.stl" />
+      </geometry>
+      <material name="rgba 0.7 0.7 0.7 1">
+        <color rgba="0.7 0.7 0.7 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_4_orange.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_4_grey.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iiwa_link_5">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_5.stl" />
+      </geometry>
+      <material name="rgba 0.7 0.7 0.7 1">
+        <color rgba="0.7 0.7 0.7 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/band.stl" />
+      </geometry>
+      <material name="rgba 0.6 0.6 0.6 1">
+        <color rgba="0.6 0.6 0.6 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/kuka.stl" />
+      </geometry>
+      <material name="rgba 0.1 0.1 0.1 1">
+        <color rgba="0.1 0.1 0.1 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_5.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/band.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/kuka.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iiwa_link_6">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_6_orange.stl" />
+      </geometry>
+      <material name="rgba 1 0.4235 0.0392 1">
+        <color rgba="1 0.4235 0.0392 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_6_grey.stl" />
+      </geometry>
+      <material name="rgba 0.7 0.7 0.7 1">
+        <color rgba="0.7 0.7 0.7 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_6_orange.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_6_grey.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iiwa_link_7">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_7.stl" />
+      </geometry>
+      <material name="rgba 0.7 0.7 0.7 1">
+        <color rgba="0.7 0.7 0.7 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/link_7.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="tool0" />
+  <link name="suction_tool">
+    <visual>
+      <origin xyz="0 0 0.035" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.0315" length="0.07" />
+      </geometry>
+      <material name="rgba 0.8 0.05 0.05 1">
+        <color rgba="0.8 0.05 0.05 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.035" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.0315" length="0.07" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="tool_tip" />
+  <joint name="iiwa_joint_1" type="revolute">
+    <parent link="iiwa_link_0" />
+    <child link="iiwa_link_1" />
+    <origin xyz="0 0 0.1575" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.96706" upper="2.96706" velocity="1" effort="100" />
+  </joint>
+  <joint name="iiwa_joint_2" type="revolute">
+    <parent link="iiwa_link_1" />
+    <child link="iiwa_link_2" />
+    <origin xyz="0 0 0.2025" rpy="1.57079632679 0 3.14159265359" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.0944" upper="2.0944" velocity="1" effort="100" />
+  </joint>
+  <joint name="iiwa_joint_3" type="revolute">
+    <parent link="iiwa_link_2" />
+    <child link="iiwa_link_3" />
+    <origin xyz="0 0.2045 0" rpy="1.57079632679 0 3.14159265359" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.96706" upper="2.96706" velocity="1" effort="100" />
+  </joint>
+  <joint name="iiwa_joint_4" type="revolute">
+    <parent link="iiwa_link_3" />
+    <child link="iiwa_link_4" />
+    <origin xyz="0 0 0.2155" rpy="1.57079632679 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.0944" upper="2.0944" velocity="1" effort="100" />
+  </joint>
+  <joint name="iiwa_joint_5" type="revolute">
+    <parent link="iiwa_link_4" />
+    <child link="iiwa_link_5" />
+    <origin xyz="0 0.1845 0" rpy="1.57079632679 0 3.14159265359" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.96706" upper="2.96706" velocity="1" effort="100" />
+  </joint>
+  <joint name="iiwa_joint_6" type="revolute">
+    <parent link="iiwa_link_5" />
+    <child link="iiwa_link_6" />
+    <origin xyz="0 0 0.2155" rpy="1.57079632679 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.0944" upper="2.0944" velocity="1" effort="100" />
+  </joint>
+  <joint name="iiwa_joint_7" type="revolute">
+    <parent link="iiwa_link_6" />
+    <child link="iiwa_link_7" />
+    <origin xyz="0 0.081 0" rpy="1.57079632679 0 3.14159265359" />
+    <axis xyz="0 0 1" />
+    <limit lower="-3.05433" upper="3.05433" velocity="1" effort="100" />
+  </joint>
+  <joint name="iiwa_joint_ee" type="fixed">
+    <parent link="iiwa_link_7" />
+    <child link="tool0" />
+    <origin xyz="0 0 0.045" rpy="0 0 0" />
+  </joint>
+  <joint name="tool_joint" type="fixed">
+    <parent link="tool0" />
+    <child link="suction_tool" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <joint name="tool_tip_joint" type="fixed">
+    <parent link="suction_tool" />
+    <child link="tool_tip" />
+    <origin xyz="0 0 0.07" rpy="0 0 0" />
+  </joint>
+</robot>

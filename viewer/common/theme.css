@@ -112,7 +112,6 @@ a { color: var(--accent); }
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 12px 6px; border-bottom: 1px solid var(--rule); }
 h2 { font: 600 14px/1.2 var(--font-display); letter-spacing: 0.02em; margin: 0; text-transform: uppercase; color: var(--muted); }
 .note { color: var(--muted); font-size: 12px; margin: 0; }
-.mono { font-family: var(--font-mono); }
 code { font: 12px var(--font-mono); background: var(--surface-2); padding: 1px 4px; border-radius: 3px; }
 
 /* Drop target and empty state */
@@ -121,6 +120,11 @@ code { font: 12px var(--font-mono); background: var(--surface-2); padding: 1px 4
   padding: 24px; pointer-events: none;
 }
 .drop-hint b { color: var(--ink); font-weight: 500; }
+.drop-hint button { pointer-events: auto; }
+.no3d {
+  position: absolute; top: 56px; left: 10px; z-index: 2; margin: 0; padding: 10px 14px; max-width: min(62ch, calc(100% - 20px));
+  background: var(--surface); border: 1px solid var(--error); border-radius: 6px; font-size: 13.5px;
+}
 body.dragging::after {
   content: "Drop to open"; position: fixed; inset: 8px; border: 2px dashed var(--accent); border-radius: 10px;
   display: grid; place-items: center; font: 600 20px var(--font-display); color: var(--accent);

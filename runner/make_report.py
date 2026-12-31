@@ -1,4 +1,4 @@
-"""The results page (runner/report/index.html): results against the paper's runs, videos, timelines.
+r"""The results page (runner/report/index.html): results against the paper's runs, videos, timelines.
 
   python3 runner/make_report.py --trials results/paper/trials.jsonl \
       --scenes results/videos --out results/report
@@ -13,9 +13,8 @@ import json
 import shutil
 from pathlib import Path
 
-from compare_paper import load_ours, load_paper
-
-STEPS_PER_SECOND = 128
+from compare_lazydash_paper import load_ours, load_paper
+from run_trials import STEPS_PER_SECOND
 
 # (tab id, label, [(paper family, label, representative scene, robots)]); videos are named by family.
 TABS = [
@@ -65,7 +64,7 @@ def scene_data(path: Path):
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--trials", type=Path, required=True)
     ap.add_argument("--scenes", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)

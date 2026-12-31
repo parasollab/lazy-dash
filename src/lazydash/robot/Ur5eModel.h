@@ -33,9 +33,9 @@ struct Ur5eResources {
     static Ur5eResources defaults();
 };
 
-/// Link frames used by grasping and attachments.
-inline constexpr const char *kUr5eToolLink = "tool0";
+/// Links that hold the grasped objects.
 inline constexpr const char *kUr5eGripperLink = "robotiq_hande_base_link";
+inline constexpr const char *kSuctionToolLink = "suction_tool";
 
 /// Load a UR5e + Hand-e arm at the given base. Planning with it needs the Spheres
 /// (or Fcl) backend; there is no UR5e VAMP kernel.
@@ -47,5 +47,9 @@ makeUr5e(const BasePose &base, Ur5eGeometry geometry = Ur5eGeometry::Spheres,
 /// (resources/gantry_hande).
 std::shared_ptr<comotion::RobotModel>
 makeGantry(const BasePose &base, Ur5eGeometry geometry = Ur5eGeometry::Spheres);
+
+/// Load a KUKA iiwa 14 with a suction tool (resources/iiwa14_suction).
+std::shared_ptr<comotion::RobotModel>
+makeIiwa14(const BasePose &base, Ur5eGeometry geometry = Ur5eGeometry::Spheres);
 
 } // namespace lazydash

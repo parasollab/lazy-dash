@@ -41,9 +41,6 @@ using MotionHypergraph = Hypergraph<MotionVertex, MotionArc>;
 
 struct MotionLayerStats {
     int queries = 0;
-    int rrt = 0;
-    int mesh_rejections = 0;
-    int edges_checked = 0;
     double seconds = 0.0;
 };
 
@@ -67,6 +64,10 @@ public:
     MotionLayerResult plan(const TaskSchedule &st, const TaskConflictResult &layer2,
                            const MotionConstraints &cm);
 
+    /// Whether the roadmaps connect these anchors with where the arms have been, as far as failed
+    /// queries raise the question (LazyRoadmap::connects).
+    bool connects(const TransitionAnchors &a);
+
     /// Total roadmap vertices (representation size, for lifting tentative C_T).
     std::size_t roadmapVertices() const;
     LazyRoadmap &roadmap(int robot, int grasp);
@@ -79,7 +80,7 @@ private:
     static Precedence precedence(const TaskSchedule &st);
     std::vector<comotion::ObstacleSphere> regions(const TaskSchedule &st, const std::vector<int> &consumers,
                                                   const Precedence &before, int te, int step,
-                                                  const MotionConstraints &cm, int *context) const;
+                                                  const MotionConstraints &cm, const MotionConstraint **active) const;
 
     const TaskHypergraph &hg_;
     const BodyModels &models_;

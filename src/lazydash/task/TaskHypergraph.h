@@ -2,6 +2,7 @@
 
 #include "lazydash/hypergraph/Hypergraph.h"
 #include "lazydash/task/Capabilities.h"
+#include "lazydash/task/TaskConstraints.h"
 
 #include <Eigen/Geometry>
 #include <deque>
@@ -36,10 +37,11 @@ struct Location {
     std::vector<Eigen::Isometry3d> poses;
 };
 
-enum class TransitionType { Source, Sink, Pick, Place, Handover };
+enum class TransitionType { Source, Sink, Pick, Place, Handover, StepAside };
 
 /// A transition hyperarc E_T (tail = preconditions, head = postconditions).
 /// Handover: giver (`robot`, `grasp`) to receiver (`robot2`, `grasp2`).
+/// StepAside: `robot`, hand free, goes to its rest pose `pose`.
 /// `cost` is the transition cost estimate.
 struct Transition {
     TransitionType type = TransitionType::Source;
@@ -65,6 +67,12 @@ public:
     int expandMoveOut(const Capabilities &capabilities, int object, const Eigen::Isometry3d &pose);
     /// The move-out elements of an object, in order of expansion.
     const std::vector<int> &moveOutElements(int object) const;
+    /// Task-space expansion for an arm: a transition to configuration `q`, where it is out of the way.
+    void expandStepAside(int robot, std::vector<double> q);
+    int numRestPoses(int robot) const;
+    const std::vector<double> &restPose(int i) const { return rest_poses_.at(static_cast<std::size_t>(i)); }
+    /// Which elements the objects can get to from their starts without the `banned` arcs (all robots free).
+    std::vector<char> reachable(const std::vector<char> &banned) const;
 
     // Construction API (also used to build small graphs by hand).
     TaskHypergraph();
@@ -92,6 +100,8 @@ public:
     /// ObjectAt or RobotObject of the arc's object.
     int objectTail(int arc) const;
     int objectHead(int arc) const;
+    /// The C_f that keeps `arc` from being used while `pre` is on the frontier.
+    TaskConstraint blockedBy(int pre, int arc, std::string origin) const;
 
     std::string describe(int element) const;
     std::string describeArc(int arc) const;
@@ -102,6 +112,7 @@ private:
     std::map<std::tuple<ElementKind, int, int, int, int>, int> index_;
     std::vector<int> robot_element_, start_location_, goal_location_;
     std::vector<std::vector<int>> move_out_elements_; // per object
+    std::vector<std::vector<double>> rest_poses_;
     std::vector<char> expanded_;                      // closure: element expanded
     int source_ = -1, sink_ = -1, source_arc_ = -1, sink_arc_ = -1;
 

@@ -4,8 +4,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import URDFLoader from "urdf-loader";
-import { cssVar, repoUrl } from "./util.js";
-import { robotType } from "./checks.js";
+import { cssVar, h, repoUrl } from "./util.js";
+import { robotType, inBox, ROBOT_JOINTS } from "./checks.js";
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
@@ -13,10 +13,27 @@ export const GRIPPER_LINK = "robotiq_hande_base_link"; // carries the objects (U
 // Block colours, as in viewer/render_video.py (red, green, blue, white by index).
 export const BLOCK_COLORS = [0xd91f1a, 0x1ab333, 0x1f40cc, 0xebebe6];
 
+/** The renderer. Browsers turn WebGL off when their graphics process keeps crashing. A notice then says
+ *  so and a stand-in draws nothing: the rest of the page has to work all the same. */
+function createRenderer(container) {
+  const notice = h("p", { class: "no3d", role: "alert", hidden: true }, h("b", {}, "No 3D view: WebGL is off in this browser."),
+    " Browsers turn it off when their graphics process crashes. Reload the page. If this stays, restart the browser: in Chrome, ", h("code", {}, "chrome://restart"),
+    " brings the tabs back. Graphics acceleration also has to be on in ", h("code", {}, "chrome://settings/system"), ". The rest of this page works without WebGL.");
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+  catch (e) {
+    notice.hidden = false;
+    renderer = { domElement: h("canvas", { hidden: true }), setPixelRatio() {}, setSize() {}, render() {} };
+  }
+  renderer.domElement.addEventListener("webglcontextlost", () => { notice.hidden = false; });
+  renderer.domElement.addEventListener("webglcontextrestored", () => { notice.hidden = true; });
+  container.append(renderer.domElement, notice);
+  return renderer;
+}
+
 export function createView(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = createRenderer(container);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  container.append(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.02, 200);
   camera.position.set(3, -4, 3);
@@ -54,6 +71,7 @@ export function createView(container) {
   addEventListener("themechange", applyTheme);
   applyTheme();
   controls.addEventListener("change", () => { dirty = true; });
+  renderer.domElement.addEventListener("webglcontextrestored", () => { dirty = true; });
 
   const resize = () => {
     const w = container.clientWidth || 1, hgt = container.clientHeight || 1;
@@ -95,10 +113,15 @@ export function createView(container) {
 
   /** Pointer picking: objects carry userData.pick = {label, ref}. */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  view.pickAt = (ev) => {
+  view.rayAt = (ev) => {
     const b = renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - b.left) / b.width) * 2 - 1, -((ev.clientY - b.top) / b.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
+    return ray.ray;
+  };
+  view.pickAt = (ev) => {
+    view.rayAt(ev);
+    scene.updateMatrixWorld(); // it may have changed since the last frame
     for (const hit of ray.intersectObjects(scene.children, true)) {
       let o = hit.object;
       if (!o.visible || o.userData.nopick) continue;
@@ -130,14 +153,15 @@ export function normalizeObstacle(o) {
 }
 
 const Y = new THREE.Vector3(0, 1, 0);
-/** Obstacle primitives (spheres, cylinders); upright thin ones see-through like walls. */
 const slabMat = view => view.material("slab", () => new THREE.MeshStandardMaterial({ roughness: 0.9 }), "--obstacle");
 const wallMat = view => view.material("wall", () => new THREE.MeshStandardMaterial({ roughness: 0.9, depthWrite: false }), "--wall", 0.55);
 
-export function obstacleGroup(view, obstacles) {
+/** Obstacle primitives (spheres, cylinders); upright thin ones see-through like walls. */
+export function obstacleGroup(view, obstacles, keep = () => true) {
   const g = new THREE.Group();
   const slab = slabMat(view), wall = wallMat(view);
   obstacles.forEach((raw, i) => {
+    if (!raw || !keep(raw)) return;
     const o = normalizeObstacle(raw);
     let mesh;
     if (o.type === "sphere") mesh = new THREE.Mesh(new THREE.SphereGeometry(o.radius, 24, 16), slab);
@@ -160,16 +184,16 @@ export function boxGroup(view, approximations, obstacles = []) {
   const g = new THREE.Group();
   const slab = slabMat(view), wall = wallMat(view);
   const boxes = (approximations || []).filter(a => a.box);
-  for (const a of boxes) {
+  (approximations || []).forEach((a, i) => {
+    if (!a.box) return;
     const lo = vec(a.box.min), hi = vec(a.box.max), size = hi.clone().sub(lo);
     const thin = Math.min(size.x, size.y, size.z) < 0.1 && size.z > 0.2;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), thin ? wall : slab);
     mesh.position.copy(lo.add(hi).multiplyScalar(0.5));
-    mesh.userData.pick = { label: `${a.label} (box, ${a.primitives} primitives)` };
+    mesh.userData.pick = { label: `${a.label} (box, ${a.primitives} primitives)`, ref: { kind: "box", index: i } };
     g.add(mesh);
-  }
-  const covered = id => boxes.some(a => id === a.label || String(id).startsWith(`${a.label}_`));
-  g.add(obstacleGroup(view, obstacles.filter(o => !covered(o.id))));
+  });
+  g.add(obstacleGroup(view, obstacles, o => !boxes.some(a => inBox(o.id, a.label))));
   return g;
 }
 
@@ -191,8 +215,8 @@ export function blockMesh(i, size) {
   return new THREE.Mesh(new THREE.BoxGeometry(...size), blockMaterial(i));
 }
 
-/** A goal alternative: dashed edges in the block's colour over a faint fill. */
 const goalMats = new Map();
+/** A goal alternative: dashed edges in the block's colour over a faint fill. */
 export function goalMesh(i, size) {
   const c = BLOCK_COLORS[i % BLOCK_COLORS.length];
   if (!goalMats.has(c)) goalMats.set(c, [
@@ -275,7 +299,26 @@ export function setJoints(arm, names, q) {
   for (let i = 0; i < names.length && i < q.length; i++) arm.joints[names[i]]?.setJointValue(q[i]);
 }
 
-/** Highlight marker: a wireframe sphere (and optionally a reach sphere). */
+/** The collision spheres of an arm in configuration `q`, as [x, y, z, radius] from its base. */
+export function armSpheres(template, type, q) {
+  const arm = template.clone();
+  setJoints(arm, ROBOT_JOINTS[type], q);
+  arm.updateMatrixWorld(true);
+  return spheresIn(arm, new THREE.Matrix4());
+}
+/** Those of a UR5e's last link and its gripper, from its flange. */
+export function handSpheres(template) {
+  const arm = template.clone();
+  arm.updateMatrixWorld(true);
+  return spheresIn(arm.links.wrist_3_link, arm.links.flange.matrixWorld.clone().invert());
+}
+function spheresIn(root, from) {
+  const out = [], p = new THREE.Vector3();
+  root.traverse(c => { if (c.isMesh && c.geometry.type === "SphereGeometry") out.push([...p.setFromMatrixPosition(c.matrixWorld).applyMatrix4(from).toArray(), c.scale.x * c.geometry.parameters.radius]); });
+  return out;
+}
+
+/** Highlight marker: a wireframe sphere or the outline of a box, optionally with a reach sphere and links. */
 export function marker(view) {
   const g = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16),
@@ -285,19 +328,28 @@ export function marker(view) {
     view.theme(new THREE.MeshBasicMaterial({ wireframe: true, depthWrite: false }), "--accent", 0.18));
   const link = new THREE.Line(new THREE.BufferGeometry(), view.theme(new THREE.LineBasicMaterial({ depthTest: false }), "--accent"));
   link.renderOrder = 10;
-  g.add(ring, reach, link);
+  const outline = new THREE.Box3Helper(new THREE.Box3());
+  outline.material = view.theme(new THREE.LineBasicMaterial({ depthTest: false }), "--accent");
+  outline.renderOrder = 10;
+  g.add(ring, reach, link, outline);
   g.traverse(o => { o.userData.nopick = true; });
   g.visible = false;
   return {
     group: g,
-    show(p, r, reachRadius, linkTo) {
+    show(p, r, reachRadius, linkTo, box) {
       g.visible = true;
+      outline.visible = !!box;
+      ring.visible = !box;
+      if (box) outline.box.set(vec(box[0]), vec(box[1]));
       ring.position.set(...p);
       ring.scale.setScalar(r);
       reach.visible = !!reachRadius;
       if (reachRadius) { reach.position.set(...p); reach.scale.setScalar(reachRadius); }
       link.visible = !!linkTo?.length;
-      if (linkTo?.length) link.geometry.setFromPoints([vec(p), ...linkTo.flatMap(q => [vec(q), vec(p)])]);
+      if (linkTo?.length) {
+        link.geometry.setFromPoints([vec(p), ...linkTo.flatMap(q => [vec(q), vec(p)])]);
+        link.geometry.computeBoundingSphere(); // or it is culled by the one of its first, empty shape
+      }
       view.requestRender();
     },
     hide() { g.visible = false; view.requestRender(); },

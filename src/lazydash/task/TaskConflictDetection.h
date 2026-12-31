@@ -6,8 +6,11 @@
 #include "lazydash/task/TaskSearch.h"
 #include "lazydash/task/TransitionSampler.h"
 
+#include <functional>
 #include <map>
 #include <optional>
+#include <random>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -21,6 +24,7 @@ struct TaskConflictResult {
     std::vector<TaskConstraint> constraints;
     int conflicts = 0;  // vertex-vertex conflicts found
     int resamples = 0;  // anchors resampled to avoid a conflict
+    std::vector<int> changed; // arcs that now have other anchors than before
     std::vector<std::string> log;
 
     bool valid() const { return constraints.empty(); }
@@ -36,11 +40,12 @@ public:
 
     TaskConflictResult run(const TaskSchedule &st);
 
-    /// Forget the cached anchors of `arc` so its next use samples new ones.
-    void invalidate(int arc) {
-        cache_.erase(arc);
-        branches_.erase(arc);
-    }
+    /// Of several anchors for a transition, take one that passes `test` if there is any.
+    void prefer(std::function<bool(const TransitionAnchors &)> test) { preferred_ = std::move(test); }
+
+    /// The cached anchors of `arc` led to no motion: its next use takes others (a pick or place: the
+    /// next IK branch).
+    void invalidate(int arc);
 
 private:
     struct Resting {
@@ -55,7 +60,10 @@ private:
     const BodyModels &models_;
     int resample_budget_;
     std::map<int, TransitionAnchors> cache_;
+    std::set<int> stale_; // arcs whose cached anchors were invalidated
     std::map<int, std::vector<TransitionAnchors>> branches_; // pick/place: every IK branch
+    std::function<bool(const TransitionAnchors &)> preferred_ = [](const auto &) { return true; };
+    std::mt19937_64 rng_;
 };
 
 } // namespace lazydash

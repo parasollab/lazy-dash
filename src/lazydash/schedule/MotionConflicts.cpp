@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <tuple>
 
 namespace lazydash {
 
@@ -185,6 +186,23 @@ std::vector<comotion::ObstacleSphere> MotionConflicts::armRegion(const TimedSche
     return region;
 }
 
+std::pair<int, int> MotionConflicts::arcsAround(const TimedSchedule &schedule, int arm, std::size_t t) const {
+    const int element = schedule.robotElementAt(arm, t);
+    int last = hg_.sourceArc(), passed = -1;
+    for (int id : schedule.byRobot()[static_cast<std::size_t>(arm)]) {
+        const auto &s = schedule.segments()[static_cast<std::size_t>(id)];
+        const auto &step = st_.steps[static_cast<std::size_t>(s.seg.step)];
+        if (s.end() > t && s.seg.step != passed) { // the segment it is in, or waits for
+            for (int te : step.tail)
+                if (st_.vertices[static_cast<std::size_t>(te)].element == element)
+                    return {st_.vertices[static_cast<std::size_t>(te)].arc, step.arc};
+            passed = s.seg.step; // already after that step, so before the next one
+        }
+        last = step.arc;
+    }
+    return {last, -1};
+}
+
 bool MotionConflicts::tryTiming(TimedSchedule &schedule, const Found &c, Layer4Result &out,
                                 std::size_t &changed) {
     auto &tries = timing_tries_[{std::min(c.arm_a, c.arm_b), std::max(c.arm_a, c.arm_b)}];
@@ -291,16 +309,16 @@ bool MotionConflicts::tryArc(TimedSchedule &schedule, const Found &c, Layer4Resu
     return true;
 }
 
-Layer4Result MotionConflicts::resolve(TimedSchedule &schedule) {
+Layer4Result MotionConflicts::resolve(TimedSchedule &schedule, CleanUntil clean) {
     const auto t_start = std::chrono::steady_clock::now();
     Layer4Result out;
+    out.clean = clean;
     const auto done = [&] {
         out.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_start).count();
         return out;
     };
-    // Both levels are clean before these times (a repair only changes paths
-    // from its start time on), so scans resume there.
-    std::size_t sphere_from = 0, mesh_from = 0;
+    // A repair only changes paths from its start time on, so scans resume there.
+    auto &[sphere_from, mesh_from] = out.clean;
     for (int iter = 0; iter < params_.max_iterations; ++iter) {
         if (std::chrono::duration<double>(std::chrono::steady_clock::now() - t_start).count() > params_.time_limit) {
             out.log.push_back("layer4: time budget spent");
@@ -377,6 +395,7 @@ Layer4Result MotionConflicts::resolve(TimedSchedule &schedule) {
                 m.element = seg.element;
                 m.consumer_arc = st_.steps[static_cast<std::size_t>(seg.step)].arc;
                 m.context = schedule.robotElementAt(other_arm, c->t);
+                std::tie(m.from, m.until) = arcsAround(schedule, other_arm, c->t);
                 m.region = armRegion(schedule, other_arm, c->t);
                 m.origin = "layer4: h-h " + hg_.describe(seg.element) + " vs " + hg_.describe(m.context) +
                            " at t=" + std::to_string(c->t);
@@ -394,6 +413,7 @@ Layer4Result MotionConflicts::resolve(TimedSchedule &schedule) {
             TaskConstraint t;
             t.kind = TaskConstraint::Kind::Frontier;
             t.pre = schedule.robotElementAt(other, c->t);
+            t.from = arcsAround(schedule, other, c->t).first;
             t.post = hg_.objectHead(st_.steps[static_cast<std::size_t>(step)].arc);
             t.tentative = true;
             t.origin = "layer4: stage of " + hg_.describeArc(st_.steps[static_cast<std::size_t>(step)].arc) +

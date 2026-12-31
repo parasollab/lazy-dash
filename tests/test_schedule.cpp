@@ -13,12 +13,12 @@
 #include "lazydash/task/TaskSearch.h"
 #include "lazydash/task/TransitionSampler.h"
 
-#include "comotion/collision/ConflictChecker.h"
-
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
 #include <filesystem>
+#include <string>
+#include <utility>
 
 using namespace lazydash;
 
@@ -61,6 +61,15 @@ struct Optimistic {
         sm = *l3.schedule;
     }
 };
+
+/// Two arms too far apart for a handover. They can pass a block on where both reach, on the table.
+Scene farApart() {
+    auto scene = Scene::load((kTestScenes / "tower-moves.json").string());
+    scene.arms[0].base.position.x() = -0.82;
+    scene.arms[1].base.position.x() = 0.82;
+    scene.placement_regions.clear();
+    return scene;
+}
 
 } // namespace
 
@@ -154,6 +163,123 @@ TEST_CASE("An arm picks up an object only after the other arm has put it down") 
     CHECK(crossed > 0);
 }
 
+TEST_CASE("A tower that keeps its order is moved by putting the upper block aside") {
+    // The upper block blocks the pick of the lower one from its start and the place from its goal.
+    // Neither arm can hold it meanwhile: each reaches one of the towers, and handovers take both.
+    auto scene = Scene::load((kTestScenes / "tower-moves.json").string());
+    for (const bool spots : {true, false}) { // on a parking spot of the scene, or anywhere on the table
+        if (!spots)
+            scene.placement_regions.clear();
+        for (std::uint64_t seed = 1; seed <= 3; ++seed) {
+            INFO("spots " << spots << ", seed " << seed);
+            LazyDashParams params;
+            params.seed = seed;
+            const auto result = LazyDash(scene, params).solve();
+            REQUIRE(result.success);
+            CHECK(result.stats.move_outs > 0);
+        }
+    }
+    LazyDashParams params;
+    params.max_move_outs = 0; // it may not be put aside: no plan, and no search until the time limit
+    const auto result = LazyDash(scene, params).solve();
+    CHECK_FALSE(result.success);
+    CHECK(result.failure == "H_T exhausted under C_T");
+}
+
+TEST_CASE("Two arms build one tower, each bringing a block from its own side") {
+    // The arm that places the lower block stops in the way of the other one. That holds after this
+    // place only: the plans in which the arm does something else next, or is not there yet, stay open.
+    auto scene = Scene::load((kTestScenes / "tower-moves.json").string());
+    const auto at = [](double x, double y, double z) {
+        return Eigen::Isometry3d(Eigen::Translation3d(x, y, z));
+    };
+    scene.objects[0].start = at(-0.7, 0.45, 0.704);
+    scene.objects[0].goals = {at(0.0, 0.05, 0.704)};
+    scene.objects[1].start = at(0.7, 0.45, 0.704);
+    scene.objects[1].goals = {at(0.0, 0.05, 0.742)};
+    for (std::uint64_t seed = 1; seed <= 3; ++seed) {
+        INFO("seed " << seed);
+        LazyDashParams params;
+        params.seed = seed;
+        CHECK(LazyDash(scene, params).solve().success);
+    }
+}
+
+TEST_CASE("A block is put down halfway, and the arm that did it makes way for the other one") {
+    auto scene = farApart();
+    scene.objects.resize(1);
+    int aside = 0;
+    for (std::uint64_t seed = 1; seed <= 3; ++seed) {
+        INFO("seed " << seed);
+        LazyDashParams params;
+        params.seed = seed;
+        params.time_limit = 60;
+        const auto result = LazyDash(scene, params).solve();
+        REQUIRE(result.success);
+        CHECK(result.stats.move_outs > 0);
+        for (const auto &e : result.timeline)
+            if (e.action == "step aside") {
+                ++aside;
+                CHECK(e.object == -1);
+                CHECK_FALSE(e.holding);
+            }
+    }
+    CHECK(aside > 0);
+    scene.objects[0].goals = {Eigen::Isometry3d(Eigen::Translation3d(0.82, 0.05, 0.704))}; // at the foot of an arm
+    CHECK(LazyDash(scene).solve().failure == "H_T exhausted under C_T");
+}
+
+TEST_CASE("A task query that has used up its budget enlarges H_T, as a failed one does") {
+    // Four blocks cross. The arm that has put down the last one is in the way and has nothing else to do:
+    // the proof takes more than 10 000 expansions, a plan in which it can step aside few.
+    auto scene = farApart();
+    const ObjectSpec block = scene.objects[0];
+    scene.objects.clear();
+    for (const auto &[x, y] : {std::pair{0.9, 0.45}, {0.6, 0.5}, {0.9, -0.45}, {0.6, -0.5}}) {
+        scene.objects.push_back(block);
+        scene.objects.back().name = "block_" + std::to_string(scene.objects.size());
+        scene.objects.back().start = Eigen::Translation3d(-x, y, 0.704);
+        scene.objects.back().goals = {Eigen::Isometry3d(Eigen::Translation3d(x, y, 0.704))};
+    }
+    LazyDashParams params;
+    params.task.max_expansions = 1000;
+    params.time_limit = 60;
+    const auto result = LazyDash(scene, params).solve();
+    REQUIRE(result.success);
+    CHECK(result.stats.hte_expansions < 5000);
+}
+
+TEST_CASE("After a change the conflict scan may resume where the schedule changed") {
+    Optimistic o("paper/sorting-4robots-4objects.json");
+    TimedSchedule before(o.sm, o.st, o.hg, o.models);
+    MotionConflicts layer4(o.hg, o.st, o.models, o.mesh);
+    const auto clean = layer4.resolve(before).clean;
+    CHECK(before.sameUntil(before) > before.makespan());
+    int found = 0;
+    for (std::size_t i = 0; i < before.segments().size(); ++i) {
+        INFO("segment " << i);
+        auto after = before;
+        after.segments()[i].delay += 150;
+        after.retime();
+        const auto same_until = after.sameUntil(before);
+        CHECK(same_until == before.segments()[i].start);
+        for (int r = 0; r < before.numRobots(); ++r)
+            for (std::size_t t = 0; t <= same_until; t += 50)
+                CHECK(same(after.robotConfigAt(r, t), before.robotConfigAt(r, t)));
+        const auto all = layer4.firstConflict(after, false);
+        const auto rest = layer4.firstConflict(after, false, std::min(clean.spheres, same_until));
+        REQUIRE(all.has_value() == rest.has_value());
+        if (all) {
+            ++found;
+            CHECK(all->t == rest->t);
+            CHECK(all->arm_a == rest->arm_a);
+            CHECK(all->arm_b == rest->arm_b);
+            CHECK(all->object == rest->object);
+        }
+    }
+    CHECK(found > 0);
+}
+
 TEST_CASE("Layer 4 resolves the optimistic schedule into a valid one, or feeds back") {
     Optimistic o("paper/sorting-4robots-4objects.json");
     TimedSchedule ts(o.sm, o.st, o.hg, o.models);
@@ -193,11 +319,20 @@ TEST_CASE("Lazy-DaSH solves small scenes end to end, verified on meshes") {
              << s.motion_query << " s, resolution " << s.conflict_resolution << " s, total " << s.total
              << " s\n" << log);
         REQUIRE(result.success);
-        // Independent re-check of the reported paths on meshes, all bodies at once.
+        // The arms' paths once more on meshes, all at once. Hands may touch: they hand blocks over.
         const MeshVerifier mesh(scene);
-        BodyModels models(scene);
-        for (std::size_t r = 0; r < result.robot_paths.size(); ++r)
-            CHECK(result.robot_paths[r].arrival_timestep() == s.makespan);
+        const BodyModels models(scene);
+        std::vector<const comotion::RobotModel *> arms;
+        for (int a = 0; a < models.numRobots(); ++a) {
+            for (int b = 0; b < models.numRobots(); ++b)
+                if (a != b)
+                    allowExchangeContact(*models.armMesh(a), models.graspSet(a).grasp(0), *models.armMesh(b),
+                                         models.graspSet(b).grasp(0));
+            arms.push_back(models.armMesh(a).get());
+        }
+        CHECK_FALSE(mesh.checker().findFirstCompositePathConflict(result.robot_paths, arms, {}).has_value());
+        for (const auto &path : result.robot_paths)
+            CHECK(path.arrival_timestep() == s.makespan);
         for (std::size_t o = 0; o < result.object_paths.size(); ++o) {
             const auto &end = result.object_paths[o].back();
             bool at_goal = false;

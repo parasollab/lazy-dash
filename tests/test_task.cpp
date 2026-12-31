@@ -273,6 +273,47 @@ TEST_CASE("A move-out pose: C_f scoped by via, and an object may leave its move-
     CHECK_FALSE(search.query(unscoped).has_value());
 }
 
+TEST_CASE("C_f about an arm can hold only after the transition that left it there") {
+    // r0 is in the way of placing o1 at the start, while it holds o0, and after placing o0 with
+    // grasp 0. After placing it with grasp 1 the same elements are on the frontier, and it is not.
+    Builder b(2, 2);
+    const int pick0 = b.pick(0, 0), place0 = b.place(0, 0), pick1 = b.pick(1, 1), place1 = b.place(1, 1);
+    const int r0 = b.hg.robotElement(0), held = b.hg.element({ElementKind::RobotObject, 0, 0, 1});
+    const int pick = b.hg.addTransition({r0, b.start[0]}, {held}, makeTransition(TransitionType::Pick, 0, 0, 5));
+    const int place = b.hg.addTransition({held}, {r0, b.goal[0]}, makeTransition(TransitionType::Place, 0, 0, 5));
+    b.done();
+    const Heuristic h(b.hg);
+    TaskSearch search(b.hg, h, b.durations());
+    const auto inTheWay = [&](int pre, int from) {
+        TaskConstraint c{TaskConstraint::Kind::Frontier, pre, b.goal[1], "r0 blocks placing o1"};
+        c.from = from;
+        return c;
+    };
+    TaskConstraints ct;
+    CHECK(ct.add(inTheWay(b.held(0, 0), -1)));
+    CHECK(ct.add(inTheWay(held, -1)));
+    CHECK(ct.add(inTheWay(r0, b.hg.sourceArc())));
+    CHECK(ct.add(inTheWay(r0, place0)));
+    CHECK_FALSE(ct.add(inTheWay(r0, place0)));
+
+    const auto st = search.query(ct);
+    REQUIRE(st.has_value());
+    checkHyperpath(b.hg, *st);
+    const auto arcs = middleArcs(*st);
+    const auto step = [&](int arc) { return std::find(arcs.begin(), arcs.end(), arc) - arcs.begin(); };
+    CHECK(arcs.size() == 4);
+    CHECK(step(pick0) == 4); // not in the plan
+    CHECK(step(pick) < step(place));
+    CHECK(step(pick1) < step(place1));
+    CHECK(step(place) < step(place1));
+    // In time as well: r0 is out of the way only once its place is done.
+    const auto &after = st->steps[static_cast<std::size_t>(step(place1)) + 1].after;
+    CHECK(std::find(after.begin(), after.end(), static_cast<int>(step(place)) + 1) != after.end());
+
+    CHECK(ct.add(inTheWay(r0, place)));
+    CHECK_FALSE(search.query(ct).has_value());
+}
+
 TEST_CASE("A goal that must wait for another goal is not reached first (dead-end prune)") {
     // o1 at its goal blocks placing o0 (o0 is the rear block): o0 must go
     // first. o1 is cheaper, so the greedy order would place it first and
@@ -290,6 +331,118 @@ TEST_CASE("A goal that must wait for another goal is not reached first (dead-end
     checkHyperpath(b.hg, *st);
     CHECK(middleArcs(*st) == std::vector<int>{pick0, place0, pick1, place1});
     CHECK(search.stats().backtracks == 0);
+}
+
+TEST_CASE("A dead end is left as soon as it arises") {
+    // o0 at its goal blocks picking o1, and stays there. The greedy order serves o0 first; without
+    // noticing, the search would go through the orders of all the others before it takes that back.
+    Builder b(1, 9);
+    for (int o = 0; o < 9; ++o) {
+        b.pick(0, o, o == 0 ? 2 : 1);
+        b.place(0, o);
+    }
+    b.done();
+    const Heuristic h(b.hg);
+    TaskSearch search(b.hg, h, b.durations());
+    TaskConstraints ct;
+    ct.add({TaskConstraint::Kind::Frontier, b.goal[0], b.held(0, 1), "o0 at its goal blocks picking o1"});
+    const auto st = search.query(ct);
+    REQUIRE(st.has_value());
+    checkHyperpath(b.hg, *st);
+    CHECK(search.stats().expansions <= 20); // 18 steps
+
+    ct.add({TaskConstraint::Kind::Frontier, b.start[1], b.held(0, 1), "o1 cannot be picked at all"});
+    CHECK_FALSE(search.query(ct).has_value());
+    CHECK(search.stats().expansions == 0);
+}
+
+TEST_CASE("An arm may take up again an object that another arm has put down") {
+    // o0 has to leave its start before r0 picks o1, and o1 its start before r0 places o0. So r0 hands
+    // o0 to r1, which puts it down halfway, and later picks it up there: it held it before, but that
+    // is no round trip.
+    Builder b(2, 2);
+    const int mo = b.hg.addLocation({0, Location::Kind::MoveOut, {Eigen::Isometry3d::Identity()}});
+    const int halfway = b.hg.element({ElementKind::ObjectAt, -1, 0, -1, mo});
+    for (int o : {0, 1}) {
+        b.pick(0, o);
+        b.place(0, o);
+    }
+    b.handover(0, 1, 0);
+    b.hg.addTransition({b.held(1, 0)}, {b.hg.robotElement(1), halfway}, makeTransition(TransitionType::Place, 0, 1, 1));
+    b.hg.addTransition({b.hg.robotElement(0), halfway}, {b.held(0, 0)}, makeTransition(TransitionType::Pick, 0, 0, 1));
+    b.done();
+    const Heuristic h(b.hg);
+    TaskSearch search(b.hg, h, b.durations());
+    TaskConstraints ct;
+    ct.add({TaskConstraint::Kind::Frontier, b.start[0], b.held(0, 1), "o0 at its start blocks picking o1"});
+    ct.add({TaskConstraint::Kind::Frontier, b.start[1], b.goal[0], "o1 at its start blocks placing o0"});
+    const auto st = search.query(ct);
+    REQUIRE(st.has_value());
+    checkHyperpath(b.hg, *st);
+    CHECK(middleArcs(*st).size() == 7);
+    CHECK(search.stats().expansions <= 10);
+}
+
+TEST_CASE("An arm in the way steps aside when it has nothing else to do") {
+    // o1 can be placed only after o0, and where r0 stops after placing o0 it is in the way.
+    Builder b(2, 2);
+    b.pick(0, 0);
+    const int place0 = b.place(0, 0), pick1 = b.pick(1, 1), place1 = b.place(1, 1);
+    b.done();
+    const Heuristic h(b.hg);
+    const int r0 = b.hg.robotElement(0);
+    TaskConstraints ct;
+    ct.add({TaskConstraint::Kind::Frontier, b.start[0], b.goal[1], "o0 blocks placing o1"});
+    ct.add({TaskConstraint::Kind::Frontier, b.held(0, 0), b.goal[1], "r0 with o0 blocks placing o1"});
+    TaskConstraint in_the_way{TaskConstraint::Kind::Frontier, r0, b.goal[1], "r0 blocks placing o1"};
+    in_the_way.from = place0;
+    ct.add(in_the_way);
+    CHECK_FALSE(TaskSearch(b.hg, h, b.durations()).query(ct).has_value());
+
+    b.hg.expandStepAside(0, {0.5});
+    CHECK(b.hg.numRestPoses(0) == 1);
+    const int aside = b.hg.graph().numArcs() - 1;
+    CHECK(b.hg.restPose(b.hg.graph().arc(aside).data.pose) == std::vector<double>{0.5});
+    const auto plan = [&](const TaskConstraints &constraints) {
+        const auto st = TaskSearch(b.hg, h, b.durations()).query(constraints);
+        REQUIRE(st.has_value());
+        checkHyperpath(b.hg, *st);
+        return *st;
+    };
+    const auto step = [&](const TaskSchedule &st, int arc) {
+        for (std::size_t s = 0; s < st.steps.size(); ++s)
+            if (st.steps[s].arc == arc)
+                return static_cast<int>(s);
+        return -1;
+    };
+    CHECK(step(plan({}), aside) == -1); // not without need
+    const auto st = plan(ct);
+    CHECK(step(st, place0) < step(st, aside));
+    CHECK(step(st, aside) < step(st, place1));
+    const auto &after = st.steps[static_cast<std::size_t>(step(st, place1))].after;
+    CHECK(std::find(after.begin(), after.end(), step(st, aside)) != after.end()); // in time as well
+
+    // o1 at its start is in the way of the rest pose, not of what else leaves r0 with a free hand.
+    ct.add(b.hg.blockedBy(b.start[1], aside, "o1 blocks the rest pose"));
+    ct.add({TaskConstraint::Kind::Frontier, b.start[0], b.held(1, 1), "o0 blocks picking o1"});
+    ct.add({TaskConstraint::Kind::Frontier, b.held(0, 0), b.held(1, 1), "r0 with o0 blocks picking o1"});
+    const auto later = plan(ct);
+    CHECK(step(later, place0) < step(later, pick1));
+    CHECK(step(later, pick1) < step(later, aside));
+}
+
+TEST_CASE("Another arm's base is in the way of the gripper") {
+    auto scene = Scene::load((std::filesystem::path(LAZYDASH_TEST_SCENES) / "tower-moves.json").string());
+    auto &at = scene.arms[1].base.position; // 0.6 m from the first arm, with the block at its foot
+    at.x() = scene.arms[0].base.position.x() + 0.6;
+    const Eigen::Isometry3d pose = poseFromRpy(Eigen::Vector3d(at.x() - 0.07, at.y(), 0.704), Eigen::Vector3d::Zero());
+    const auto held = [&] {
+        const Capabilities caps(scene, scene.makeArms());
+        return caps.canHold(0, 0, pose) || caps.canHold(0, 1, pose);
+    };
+    CHECK_FALSE(held());
+    scene.arms.pop_back();
+    CHECK(held());
 }
 
 TEST_CASE("expandMoveOut adds a location and its transitions, keeping every id") {
@@ -357,10 +510,10 @@ TEST_CASE("H_T of the Sorting: 4 robots scenes: size and scaling") {
 
 TEST_CASE("Every shipped scene has a task plan") {
     std::vector<std::filesystem::directory_entry> files;
-    for (const auto &dir : {std::filesystem::path(LAZYDASH_TEST_SCENES), kScenes / "paper", kScenes / "extra" / "ring",
-                            kScenes / "extra" / "workcell", kScenes / "extra" / "lab"})
-        for (const auto &e : std::filesystem::directory_iterator(dir))
-            files.push_back(e);
+    for (const auto &dir : {std::filesystem::path(LAZYDASH_TEST_SCENES), kScenes / "paper", kScenes / "extra"})
+        for (const auto &e : std::filesystem::recursive_directory_iterator(dir))
+            if (e.is_regular_file())
+                files.push_back(e);
     double slowest = 0.0;
     for (const auto &e : files) {
         INFO(e.path().filename().string());

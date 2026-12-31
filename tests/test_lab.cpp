@@ -1,4 +1,4 @@
-// The Lab scenario: 3-axis gantries, and lids that must be parked while a tool inspects
+// Lab inspection: 3-axis gantries, and lids that must be parked while a tool inspects
 // what they cover. It uses the planner's ordinary picks, places and move-outs.
 #include "lazydash/planning/LazyDash.h"
 #include "lazydash/robot/BodyModels.h"
@@ -12,9 +12,10 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <string>
-#include <utility>
+#include <tuple>
 #include <vector>
 
 using namespace lazydash;
@@ -25,7 +26,7 @@ namespace {
 
 Scene lab(int containers) {
     return Scene::load((std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / "extra" / "lab" /
-                        ("lab-" + std::to_string(containers) + "containers.json")).string());
+                        ("lab-inspection-" + std::to_string(containers) + "containers.json")).string());
 }
 
 Eigen::Vector3d point(const std::vector<double> &p) { return {p[0], p[1], p[2]}; }
@@ -33,8 +34,10 @@ Eigen::Vector3d point(const std::vector<double> &p) { return {p[0], p[1], p[2]};
 // Objects come in pairs: lid k is object 2k, the specimen it covers 2k + 1.
 bool isLid(std::size_t object) { return object % 2 == 0; }
 
-// The sanitization zone is a set of spots.
+// The sanitization zone is a set of spots; without them, the whole deck.
 bool inZone(const Scene &scene, const Eigen::Vector3d &p) {
+    if (scene.placement_regions.empty())
+        return std::abs(p.z() - 0.038 / 2) < 1e-6;
     return std::any_of(scene.placement_regions.begin(), scene.placement_regions.end(), [&](const auto &spot) {
         return (p.array() >= spot.min.array() - 1e-6).all() && (p.array() <= spot.max.array() + 1e-6).all();
     });
@@ -69,7 +72,7 @@ TEST_CASE("Gantry IK inverts the model's FK for both base orientations") {
     }
 }
 
-TEST_CASE("Lab: the gripper takes only lids, only the tool reaches specimens, each gantry has its own containers") {
+TEST_CASE("Lab inspection: the gripper takes only lids, only the tool reaches specimens, each gantry has its own containers") {
     const auto scene = lab(6);
     const Capabilities caps(scene, scene.makeArms());
     REQUIRE(scene.placement_regions.size() >= scene.objects.size() / 2); // a spot for every lid
@@ -99,7 +102,7 @@ TEST_CASE("Lab: the gripper takes only lids, only the tool reaches specimens, ea
     }
 }
 
-TEST_CASE("Lab: a lid fits on any spot next to parked lids, with the fingers open") {
+TEST_CASE("Lab inspection: a lid fits on any spot next to parked lids, with the fingers open") {
     // The planner sees a lid as the sphere inside it, so the spots have to keep the real shapes apart.
     const auto scene = lab(6);
     const double lid = 0.038 / 2, finger_x = 0.024, finger_y = 0.05; // half sizes
@@ -113,10 +116,14 @@ TEST_CASE("Lab: a lid fits on any spot next to parked lids, with the fingers ope
     }
 }
 
-TEST_CASE("Lab: every specimen is inspected while its lid is parked, and every lid goes back") {
-    for (const auto &[containers, seed] : {std::pair{2, 1}, {4, 1}, {6, 1}, {6, 2}}) {
-        INFO(containers << " containers, seed " << seed);
-        const auto scene = lab(containers);
+TEST_CASE("Lab inspection: every specimen is inspected while its lid is parked, and every lid goes back") {
+    // The last one without the scene's parking spots: anywhere on the deck.
+    for (const auto &[containers, seed, spots] :
+         {std::tuple{2, 1, true}, {4, 1, true}, {6, 1, true}, {6, 2, true}, {4, 1, false}}) {
+        INFO(containers << " containers, seed " << seed << ", spots " << spots);
+        auto scene = lab(containers);
+        if (!spots)
+            scene.placement_regions.clear();
         LazyDashParams params;
         params.seed = static_cast<std::uint64_t>(seed);
         params.time_limit = 60;

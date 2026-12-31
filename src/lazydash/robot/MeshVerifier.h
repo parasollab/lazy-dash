@@ -3,16 +3,14 @@
 #include "lazydash/scene/Scene.h"
 
 #include "comotion/collision/CollisionChecker.h"
-#include "comotion/collision/ValidationTypes.h"
 #include "comotion/planning/Path.h"
 #include "comotion/robot/RobotModel.h"
 
-#include <optional>
 #include <vector>
 
 namespace lazydash {
 
-/// Second validity level: checks motions on exact UR5e meshes (Fcl backend);
+/// Second validity level: checks motions on the robots' exact meshes (Fcl backend);
 /// planners search on padded spheres and their motions are accepted only if
 /// they also pass here. Robots must be mesh twins of the planning models.
 class MeshVerifier {
@@ -30,11 +28,8 @@ public:
 
     /// Joint-space resolution of motion checks (rad per check).
     static constexpr double kCheckStep = 0.01;
-
-    /// First conflict of a schedule (environment, self or inter-robot).
-    std::optional<comotion::CompositeConflict>
-    firstConflict(const std::vector<comotion::Path> &paths,
-                  const std::vector<const comotion::RobotModel *> &robots) const;
+    /// How many checks a straight motion between two configurations gets.
+    static int checksFor(const std::vector<double> &a, const std::vector<double> &b, double step = kCheckStep);
 
     const comotion::CollisionChecker &checker() const { return checker_; }
 

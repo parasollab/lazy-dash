@@ -19,7 +19,6 @@ struct MotionSegment {
     int step = -1;
     int stage = -1;
     int element = -1;       // H_T element the arm is in during the segment
-    int te = -1;            // its H_TE vertex
     int holding_grasp = -1; // -1: hand free
     int object = -1;        // carried object (holding) or transition object (stage)
     int contact_object = -1;

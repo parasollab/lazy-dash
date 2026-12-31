@@ -83,7 +83,7 @@ TEST_CASE("A conflict the spheres miss is found on meshes and repaired on meshes
     auto paths = found->paths;
 
     // The verification model catches what the planning model accepted.
-    const auto conflict = verifier.firstConflict(paths, meshes);
+    const auto conflict = fcl.findFirstCompositePathConflict(paths, meshes, {});
     REQUIRE(conflict.has_value());
     CHECK(conflict->scope == comotion::ConflictScope::InterRobot);
 
@@ -98,7 +98,7 @@ TEST_CASE("A conflict the spheres miss is found on meshes and repaired on meshes
     arc.setPlanningSeed(3);
     const auto outcome = arc.repairPaths(paths, 60.0, 20);
     REQUIRE(outcome.conflict_free);
-    CHECK_FALSE(verifier.firstConflict(paths, meshes).has_value());
+    CHECK_FALSE(fcl.findFirstCompositePathConflict(paths, meshes, {}).has_value());
     WARN("mesh-only conflict at timestep " << conflict->timestep << ", repaired in "
          << outcome.repairs << " ARC repair(s) on the mesh model");
 }

@@ -21,6 +21,8 @@ JOINT_LIMITS = {
     "ur5e": {"lower": [-2 * math.pi] * 2 + [-math.pi] + [-2 * math.pi] * 3,
              "upper": [2 * math.pi] * 2 + [math.pi] + [2 * math.pi] * 3},
     "gantry": {"lower": [0.1, -0.5, 0.0], "upper": [0.67, 0.5, 0.3]},  # x, y, z of the grasp centre (m)
+    "iiwa14": {"lower": [-2.96706, -2.0944, -2.96706, -2.0944, -2.96706, -2.0944, -3.05433],
+               "upper": [2.96706, 2.0944, 2.96706, 2.0944, 2.96706, 2.0944, 3.05433]},
 }
 
 # 3-axis gantry with the same Hand-e and an inspection tool (resources/gantry_hande).
@@ -106,6 +108,17 @@ def face_grasps(depth: float = 0.15, approach: float = 0.22) -> list[dict]:
     return out
 
 
+def suction_grasps(size: float) -> list[dict]:
+    """A suction tool on the middle of each face of a cube, without an approach motion."""
+    return [{"name": name, "link": "tool_tip", "translation": [0.0, 0.0, r(size / 2)],
+             "rpy": [r(v) for v in matrix_rpy(_matmul(_rx(math.pi), to_top))]} for name, to_top in _FACES]
+
+
+def top_faces(position: list[float]) -> list[Pose]:
+    """The XOR goal set of a cube that may lie on any of its faces."""
+    return [Pose(position, matrix_rpy(to_top)) for _, to_top in _FACES]
+
+
 def yaw_quaternion_xyzw(yaw: float) -> list[float]:
     return [0.0, 0.0, math.sin(yaw / 2), math.cos(yaw / 2)]
 
@@ -150,11 +163,12 @@ class Block:
     start: Pose
     goals: list[Pose]  # alternatives: reaching any one of them completes the object
     collision_radius: float = BLOCK_RADIUS
+    size: list[float] = field(default_factory=lambda: [BLOCK_SIZE] * 3)  # of the box: drawn, the sphere collides
 
     def to_json(self) -> dict:
         return {
             "name": self.name,
-            "shape": {"type": "box", "size": [BLOCK_SIZE] * 3},
+            "shape": {"type": "box", "size": list(self.size)},
             "collision_radius": self.collision_radius,
             "start": self.start.to_json(),
             "goals": [g.to_json() for g in self.goals],
@@ -178,7 +192,8 @@ class Scene:
     params: dict = field(default_factory=dict)
     grasps: list[dict] = field(default_factory=lambda: [dict(g) for g in PAPER_GRASPS])
     source: dict = field(default_factory=dict)
-    # Placement regions for move-out poses: {"min", "max"} position boxes with a yaw range.
+    # Where the planner first tries to put down a block that is in the way: {"min", "max"} position
+    # boxes with a yaw range. After those, it takes any static surface in reach.
     placement_regions: list[dict] = field(default_factory=list)
 
     # ---------------------------------------------------------------- scenery
@@ -197,6 +212,22 @@ class Scene:
             "label": label, "box": {"min": [r(xy_min[0]), r(xy_min[1]), r(bottom)], "max": [r(xy_max[0]), r(xy_max[1]), r(top)]},
             "primitives": 1, "max_outward_error": r(radius - min(hx, hy)),
             "note": "top/bottom exact; side error only beyond the slab edges"})
+
+    def add_box(self, label: str, xy_min, xy_max, top: float, cell: float, bottom: float = 0.0):
+        """A box as a grid of vertical cylinders, each around a square of at most `cell` a side."""
+        size = [h - l for l, h in zip(xy_min, xy_max)]
+        n = [max(1, math.ceil(s / cell - 1e-9)) for s in size]
+        step = [s / k for s, k in zip(size, n)]
+        radius = math.hypot(*step) / 2
+        for i in range(n[0]):
+            for j in range(n[1]):
+                self.obstacles.append({
+                    "id": f"{label}_{i * n[1] + j}", "type": "cylinder",
+                    "center": [r(xy_min[0] + (i + 0.5) * step[0]), r(xy_min[1] + (j + 0.5) * step[1]), r((top + bottom) / 2)],
+                    "axis": [0.0, 0.0, 1.0], "radius": r(radius), "half_height": r((top - bottom) / 2)})
+        self.approximations.append({
+            "label": label, "box": {"min": [r(xy_min[0]), r(xy_min[1]), r(bottom)], "max": [r(xy_max[0]), r(xy_max[1]), r(top)]},
+            "primitives": n[0] * n[1], "max_outward_error": r(radius - min(step) / 2)})
 
     def add_plate(self, label: str, center, size, tolerance: float = 0.01):
         """A thin vertical plate (wall) as a row of vertical cylinders, each within

@@ -32,7 +32,7 @@ public:
     bool compatibleGrasps(int giver_grasp, int receiver_grasp) const;
 
     /// All IK branches of `robot` holding the object with `grasp` at `stage`
-    /// that are valid against the static scene.
+    /// that are valid against the static scene and the bases of the other arms.
     std::vector<std::vector<double>> holdConfigs(int robot, int grasp,
                                                  const Eigen::Isometry3d &object_pose,
                                                  GraspSet::Stage stage) const;
@@ -43,7 +43,6 @@ public:
         return arms_.at(static_cast<std::size_t>(robot));
     }
     const GraspSet &graspSet(int robot) const { return grasp_sets_.at(static_cast<std::size_t>(robot)); }
-    const comotion::CollisionChecker &checker() const { return checker_; }
     double baseDistance(int a, int b) const;
 
 private:
@@ -51,7 +50,7 @@ private:
     std::vector<std::shared_ptr<comotion::RobotModel>> arms_;
     std::vector<UrIk> ik_;
     std::vector<GraspSet> grasp_sets_;
-    comotion::CollisionChecker checker_;
+    std::vector<comotion::CollisionChecker> checkers_; // per arm
     std::vector<Eigen::Vector3d> approach_in_object_; // per grasp
     // (robot, grasp, quantized pose) -> result
     mutable std::map<std::tuple<int, int, std::vector<long>>, bool> hold_cache_;

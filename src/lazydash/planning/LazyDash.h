@@ -9,9 +9,6 @@
 #include "comotion/planning/Path.h"
 
 #include <cstdint>
-#include <map>
-#include <memory>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,7 +20,7 @@ struct LazyDashParams {
     int max_outer = 200;             // task iterations (layer 1)
     int max_inner = 30;              // motion iterations per S_T (layers 3-4)
     double lift_growth = 2.0;        // budget growth per lift of tentative C_T
-    int max_move_outs = 2;           // move-out poses per object (task-space expansion)
+    int max_move_outs = 6;           // task-space expansion: move-out poses per object, rest poses per arm
     std::size_t resolution = 128;    // timesteps per second of the schedule
     double vmax = 1.0;               // rad/s per joint
     DurationParams durations;        // task-query duration estimates
@@ -54,8 +51,9 @@ struct TimelineEntry {
     int robot = -1;
     std::size_t start = 0, end = 0; // timesteps
     bool stage = false;             // a transition stage (else a move)
-    std::string action;             // the step's transition: pick, place or handover
-    int object = -1;                // the step's object
+    std::string action;             // the step's transition: pick, place, handover or step aside. DaSH: also
+                                    // move away, after an arm's last transition; SMART: also move
+    int object = -1;                // the step's object, if any
     bool holding = false;           // the arm carries an object during the segment
     int step = -1;                  // S_T step
 };

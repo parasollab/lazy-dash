@@ -64,8 +64,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not inside(folder, ROOT) or not folder.is_dir():
                 return self.reply(404, {"error": f"no folder {rel}"})
             files = sorted(p for p in folder.rglob("*") if p.suffix in (".json", ".jsonl") and p.is_file())
-            return self.reply(200, {"files": [{"path": p.relative_to(ROOT).as_posix(), "size": p.stat().st_size}
-                                              for p in files]})
+            return self.reply(200, {"files": [{"path": p.relative_to(ROOT).as_posix()} for p in files]})
         return super().do_GET()
 
     def do_POST(self):
@@ -92,6 +91,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
+    request_queue_size = 128  # a page asks for many files at once, and Windows refuses those over the default 5
     allow_reuse_address = sys.platform != "win32"  # on Windows it would share a busy port
 
 

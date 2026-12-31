@@ -128,7 +128,7 @@ TEST_CASE("At a handover only the receiver's fingers and the held object may tou
     REQUIRE(found.has_value());
     const auto &[giver_q, receiver_q] = *found;
 
-    const lazydash::Formation giving(arms[0], s.block, s.scene.graspSet(*arms[0]).grasp(0));
+    const lazydash::Formation giving(arms[0], *s.block, s.scene.graspSet(*arms[0]).grasp(0));
     comotion::RobotModel giver(*giving.model());
     giver.setContactId(200);
     const auto receiver_grasp = s.scene.graspSet(*arms[3]).grasp(1);
@@ -149,6 +149,29 @@ TEST_CASE("At a handover only the receiver's fingers and the held object may tou
     CHECK_FALSE(comotion::RobotModel::contactAllowed(
         receiver, receiver.linkIndex("wrist_3_link"), giver,
         giver.linkIndex(lazydash::kHeldObjectLink)));
+}
+
+TEST_CASE("A gantry and a UR5e can be checked for a handover, although a gantry has no wrist") {
+    auto scene = lazydash::Scene::load(kScene.string());
+    const auto lab = std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / "extra" / "lab" / "lab-inspection-2containers.json";
+    scene.arms = {scene.arms.front(), lazydash::Scene::load(lab.string()).arms.front()};
+    const auto arms = scene.makeArms();
+    REQUIRE(arms[1]->linkIndex("wrist_3_link") < 0);
+    const auto block = scene.makeObject(0);
+    for (const std::size_t receiving : {0, 1}) {
+        const auto &from = *arms[1 - receiving];
+        const lazydash::Formation giving(arms[1 - receiving], *block, scene.graspSet(from).grasp(0));
+        comotion::RobotModel giver(*giving.model()), receiver(*arms[receiving]);
+        giver.setContactId(200);
+        REQUIRE_NOTHROW(lazydash::allowExchangeContact(receiver, scene.graspSet(receiver).grasp(1), giver,
+                                                       scene.graspSet(from).grasp(0)));
+        const auto allowed = [&](const char *mine, const char *theirs) {
+            return comotion::RobotModel::contactAllowed(receiver, receiver.linkIndex(mine), giver, giver.linkIndex(theirs));
+        };
+        CHECK(allowed("left_finger", lazydash::kHeldObjectLink));
+        CHECK(allowed(lazydash::kUr5eGripperLink, "right_finger"));
+        CHECK_FALSE(allowed("left_finger", receiving == 0 ? "column_link" : "forearm_link"));
+    }
 }
 
 TEST_CASE("The Vamp backend refuses allowed contacts instead of ignoring them") {

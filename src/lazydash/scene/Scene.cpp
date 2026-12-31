@@ -2,8 +2,10 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 
@@ -16,6 +18,7 @@ namespace {
 constexpr const char *kFormat = "lazydash.scene/1";
 constexpr const char *kUr5eType = "ur5e_hande";
 constexpr const char *kGantryType = "gantry_hande";
+constexpr const char *kIiwaType = "iiwa14_suction";
 
 Eigen::Vector3d vec3(const json &j) {
     return {j.at(0).get<double>(), j.at(1).get<double>(), j.at(2).get<double>()};
@@ -87,13 +90,13 @@ Scene Scene::parse(const std::string &json_text) {
         ArmSpec arm;
         arm.name = r.at("name").get<std::string>();
         arm.type = r.at("type").get<std::string>();
-        if (arm.type != kUr5eType && arm.type != kGantryType)
+        if (arm.type != kUr5eType && arm.type != kGantryType && arm.type != kIiwaType)
             throw std::runtime_error("scene: unsupported robot type " + arm.type);
         arm.base = {vec3(r.at("base").at("position")), baseYaw(r.at("base"), arm.name)};
         arm.start = r.at("start").get<std::vector<double>>();
         arm.lower = r.at("joint_limits").at("lower").get<std::vector<double>>();
         arm.upper = r.at("joint_limits").at("upper").get<std::vector<double>>();
-        const std::size_t joints = arm.type == kGantryType ? 3 : 6;
+        const std::size_t joints = arm.type == kGantryType ? 3 : arm.type == kIiwaType ? 7 : 6;
         if (arm.start.size() != joints || arm.lower.size() != joints || arm.upper.size() != joints)
             throw std::runtime_error("scene: " + arm.name + " needs " + std::to_string(joints) + " joint values");
         scene.arms.push_back(std::move(arm));
@@ -157,7 +160,9 @@ std::vector<std::shared_ptr<comotion::RobotModel>>
 Scene::makeArms(Ur5eGeometry geometry) const {
     std::vector<std::shared_ptr<comotion::RobotModel>> out;
     for (const auto &arm : arms) {
-        out.push_back(arm.type == kGantryType ? makeGantry(arm.base, geometry) : makeUr5e(arm.base, geometry));
+        out.push_back(arm.type == kGantryType ? makeGantry(arm.base, geometry)
+                      : arm.type == kIiwaType ? makeIiwa14(arm.base, geometry)
+                                              : makeUr5e(arm.base, geometry));
         if (geometry == Ur5eGeometry::Spheres)
             out.back()->setCollisionPadding(params.planning_padding);
     }
@@ -169,6 +174,8 @@ std::shared_ptr<comotion::RobotModel> Scene::makeObject(std::size_t i) const {
 }
 
 GraspSet Scene::graspSet(const comotion::RobotModel &arm) const {
+    if (arm.linkIndex(kSuctionToolLink) >= 0)
+        return GraspSet(arm, grasps, kSuctionToolLink, {}, {kSuctionToolLink});
     return GraspSet(arm, grasps, kUr5eGripperLink, {"left_finger", "right_finger"},
                     {"wrist_3_link", kUr5eGripperLink, "left_finger", "right_finger"});
 }
@@ -176,6 +183,49 @@ GraspSet Scene::graspSet(const comotion::RobotModel &arm) const {
 void Scene::applyObstacles(comotion::CollisionChecker &checker) const {
     checker.setObstacles(spheres);
     checker.setCylinderObstacles(cylinders);
+}
+
+double Scene::surfaceBelow(const Eigen::Vector3d &p) const {
+    constexpr double kInf = std::numeric_limits<double>::infinity();
+    double top = -kInf;
+    // The vertical line is inside an obstacle from `lo` to `hi` (heights over p).
+    const auto consider = [&](double lo, double hi) {
+        if (lo <= 0.0 && lo <= hi)
+            top = std::max(top, p.z() + std::min(hi, 0.0));
+    };
+    for (const auto &s : spheres) {
+        const Eigen::Vector3d rel = s.center - p;
+        const double h2 = s.radius * s.radius - rel.head<2>().squaredNorm();
+        if (h2 >= 0.0)
+            consider(rel.z() - std::sqrt(h2), rel.z() + std::sqrt(h2));
+    }
+    for (const auto &c : cylinders) {
+        // The line p + t z is inside the side while a t^2 + 2 b t + d <= 0, and between the ends
+        // while |along + t axis.z| <= half_height.
+        const Eigen::Vector3d rel = p - c.center;
+        const double along = rel.dot(c.axis), slope = c.axis.z();
+        const Eigen::Vector3d across = rel - along * c.axis, dir = Eigen::Vector3d::UnitZ() - slope * c.axis;
+        const double a = dir.squaredNorm(), b = across.dot(dir), d = across.squaredNorm() - c.radius * c.radius;
+        double lo = -kInf, hi = kInf;
+        if (a > 1e-12) {
+            const double root = b * b - a * d;
+            if (root < 0.0)
+                continue;
+            lo = (-b - std::sqrt(root)) / a;
+            hi = (-b + std::sqrt(root)) / a;
+        } else if (d > 0.0) {
+            continue;
+        }
+        if (std::abs(slope) > 1e-12) {
+            const double u = (-c.half_height - along) / slope, v = (c.half_height - along) / slope;
+            lo = std::max(lo, std::min(u, v));
+            hi = std::min(hi, std::max(u, v));
+        } else if (std::abs(along) > c.half_height) {
+            continue;
+        }
+        consider(lo, hi);
+    }
+    return top;
 }
 
 } // namespace lazydash

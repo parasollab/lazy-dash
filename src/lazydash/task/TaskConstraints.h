@@ -19,10 +19,13 @@ struct TaskConstraint {
     /// Lift order of a tentative constraint: 1 = motion (cheap to retry),
     /// 2 = anchors (costly to retry).
     int tier = 1;
-    /// The single H_T arc a tier-2 constraint blocks, or -1.
+    /// The single H_T arc it blocks, or -1 (every one into `post`).
     int arc = -1;
     /// C_f only: the object tail of the transitions it blocks, or -1 (any).
     int via = -1;
+    /// C_f only: the H_T arc that put `pre` on the frontier, or -1 (any). For an arm, whose
+    /// configuration depends on what it did last.
+    int from = -1;
 
     /// Whether this C_f applies to transition `a`, whose object tail is `tail`.
     bool appliesTo(int tail, int a) const { return (via < 0 || via == tail) && (arc < 0 || arc == a); }

@@ -57,8 +57,7 @@ json pathJson(const comotion::Path &p, int stride) {
 
 std::string statsJson(const LazyDashResult &result) { return statsObject(result).dump(); }
 
-std::string resultJson(const Scene &scene, const LazyDashResult &result, const std::string &urdf_path,
-                       int stride) {
+std::string resultJson(const Scene &scene, const LazyDashResult &result, int stride) {
     stride = std::max(stride, 1);
     json doc;
     doc["planner"] = "lazydash";
@@ -83,7 +82,7 @@ std::string resultJson(const Scene &scene, const LazyDashResult &result, const s
     const auto models = scene.makeArms();
     for (std::size_t r = 0; r < scene.arms.size(); ++r) {
         const auto &arm = scene.arms[r];
-        const std::string urdf = urdf_path.empty() ? "resources/" + arm.type + "/" + arm.type + ".urdf" : urdf_path;
+        const std::string urdf = "resources/" + arm.type + "/" + arm.type + ".urdf";
         json j = {{"name", arm.name},
                   {"robot_type", arm.type},
                   {"urdf_path", urdf},

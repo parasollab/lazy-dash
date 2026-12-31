@@ -1,4 +1,4 @@
-"""Render a lazydash_solve result as an mp4 (offscreen, pyrender on EGL).
+r"""Render a solver's result (--out) as an mp4 (offscreen, pyrender on EGL).
 
   PYOPENGL_PLATFORM=egl python3 viewer/render_video.py \
       resources/scenes/paper/<scene>.json results/videos/<scene>.json \
@@ -81,6 +81,14 @@ def origin(elem):
     return transform(xyz, rpy_matrix(rpy))
 
 
+def paint(mesh, visual):
+    """Gives a mesh the colour of its URDF visual, if there is one."""
+    color = visual.find("material/color")
+    if color is not None:
+        mesh.visual.face_colors = [round(255 * float(v)) for v in color.get("rgba").split()]
+    return mesh
+
+
 def primitive(visual):
     """The box or cylinder of a URDF visual, in its own colour."""
     box, cylinder = visual.find("geometry/box"), visual.find("geometry/cylinder")
@@ -88,10 +96,7 @@ def primitive(visual):
         mesh = trimesh.creation.box([float(v) for v in box.get("size").split()])
     else:
         mesh = trimesh.creation.cylinder(radius=float(cylinder.get("radius")), height=float(cylinder.get("length")))
-    color = visual.find("material/color")
-    if color is not None:
-        mesh.visual.face_colors = [round(255 * float(v)) for v in color.get("rgba").split()]
-    return mesh
+    return paint(mesh, visual)
 
 
 class Urdf:
@@ -123,7 +128,7 @@ class Urdf:
                         m = geom.copy()
                         m.apply_transform(loaded.graph.get(node)[0])
                         m.apply_scale(scale)
-                        meshes.append(m)
+                        meshes.append(paint(m, vis) if mesh.get("filename").endswith(".stl") else m)
                 self.visuals.append((link.get("name"), origin(vis), meshes))
 
     def fk(self, values: dict, base: np.ndarray) -> dict:
@@ -169,7 +174,7 @@ def sample(path, times, t):
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("scene", type=Path)
     ap.add_argument("result", type=Path)
     ap.add_argument("--out", type=Path, required=True)
@@ -327,7 +332,7 @@ def main():
             poses = urdf.fk(dict(zip(names, q)), base)
             for link, vis_o, node in nodes:
                 scene.set_pose(node, poses[link] @ vis_o)
-            flanges[k] = poses.get("flange")
+            flanges[k] = poses.get(grasps[0].get("link", "flange"))
         for s in block_state:
             p = sample(s["path"], s["times"], t)
             if s["prev"] is not None and np.linalg.norm(p - s["prev"]) > 1e-5:

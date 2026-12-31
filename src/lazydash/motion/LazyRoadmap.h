@@ -36,36 +36,31 @@ class LazyRoadmap {
 public:
     using Config = std::vector<double>;
 
-    struct QueryStats {
-        int edges_checked = 0;
-        int mesh_rejections = 0;
-        int local_samples = 0;
-        int global_samples = 0;
-        bool rrt_used = false;
-        double seconds = 0.0;
-    };
-
     LazyRoadmap(std::shared_ptr<const comotion::RobotModel> model,
                 std::shared_ptr<const comotion::RobotModel> mesh_model,
                 const comotion::CollisionChecker &scene_checker, const MeshVerifier &mesh,
                 std::vector<double> lower, std::vector<double> upper, std::uint64_t seed,
                 RoadmapParams params = {});
 
+    /// Without `repair` only the first rung: a path over the edges there are, or none.
     std::optional<comotion::Path> query(const Config &from, const Config &to,
                                         const std::vector<comotion::ObstacleSphere> &extra = {},
-                                        QueryStats *stats = nullptr);
+                                        bool repair = true);
+    /// Whether the edges there are connect `q` with where the last query that found no path started
+    /// (true if there was none).
+    bool connects(const Config &q);
 
-    /// Validity of a configuration / straight motion on sphere and mesh levels,
-    /// plus `extra` (C_M) regions on the sphere level.
+    /// Validity of a configuration on sphere and mesh levels, plus `extra` (C_M)
+    /// regions on the sphere level.
     bool configValid(const Config &q, const std::vector<comotion::ObstacleSphere> &extra = {}) const;
-    bool motionValid(const Config &a, const Config &b,
-                     const std::vector<comotion::ObstacleSphere> &extra = {}) const;
 
     /// Multiplies the query time and sampling rounds (grown on lifts).
     void setBudgetScale(double scale) { scale_ = scale; }
 
     int numVertices() const { return static_cast<int>(vertices_.size()); }
     int numEdges() const { return static_cast<int>(edges_.size()); }
+    /// Edges checked so far.
+    int numChecked() const;
     const comotion::RobotModel &model() const { return *model_; }
 
 private:
@@ -86,6 +81,8 @@ private:
     comotion::Path shortcut(const std::vector<int> &vertex_path, const comotion::CollisionChecker *with_extra);
     bool sphereMotionValid(const Config &a, const Config &b,
                            const comotion::CollisionChecker &checker) const;
+    /// The scene's checker with `extra` as further obstacles.
+    comotion::CollisionChecker withExtra(const std::vector<comotion::ObstacleSphere> &extra) const;
     std::optional<comotion::Path> rrt(const Config &from, const Config &to,
                                       const std::vector<comotion::ObstacleSphere> &extra);
     static double distance(const Config &a, const Config &b);
@@ -101,6 +98,7 @@ private:
     std::vector<Config> vertices_;
     std::vector<std::vector<int>> adjacency_; // vertex -> edge ids
     std::vector<Edge> edges_;
+    int stuck_ = -1; // where the last query that found no path started, `extra` aside
 };
 
 } // namespace lazydash

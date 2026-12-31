@@ -53,6 +53,7 @@ LazyDashResult LazyDash::solve() {
     TransitionSampler sampler(hg, caps, models, mesh, params_.seed);
     TaskConflictDetection layer2(hg, sampler, models);
     MotionLayer layer3(hg, models, mesh, params_.roadmap, params_.seed);
+    layer2.prefer([&](const TransitionAnchors &a) { return layer3.connects(a); });
 
     TaskConstraints ct;
     MotionConstraints cm;
@@ -61,12 +62,13 @@ LazyDashResult LazyDash::solve() {
     // Tentative C_T is lifted only when no new S_T exists: motion failures (tier 1)
     // first with larger motion budgets, then anchor failures (tier 2) with larger sampling budgets.
     double anchor_scale = 1.0;
-    const auto lift = [&] {
+    const auto lift = [&] { // whether any was lifted
         if (ct.numTentative(1) > 0) {
             stats.tentative_lifted += static_cast<int>(ct.liftTentative(1));
             scale += params_.lift_growth - 1.0; // grows linearly
             layer3.setBudgetScale(scale);
             result.log.push_back("lift tentative C_T (motion); motion budgets x" + std::to_string(scale));
+            return true;
         } else {
             // Re-test each set-aside transition at the larger budget (one sample
             // per handover key); lift only those that now have anchors.
@@ -99,50 +101,32 @@ LazyDashResult LazyDash::solve() {
             stats.task_conflicts += since(t_retest); // the re-test is layer-2 sampling
             result.log.push_back("lift tentative C_T (anchors): " + std::to_string(lifted) +
                                  " lifted after re-test; sampling budgets x" + std::to_string(anchor_scale));
+            return lifted > 0;
         }
     };
+    std::vector<TaskConstraint> fresh; // the C_T added since the last task query
     const auto addTask = [&](const std::vector<TaskConstraint> &cs) {
         bool changed = false;
         for (const auto &c : cs) {
             if (ct.add(c)) {
                 changed = true;
+                fresh.push_back(c);
                 ++stats.task_constraints;
                 result.log.push_back(c.origin);
             }
         }
         return changed;
     };
-    // Task-space expansion: an object that blocks the same transition wherever it
-    // can rest (start, goal, every move-out) gets a new move-out pose.
-    const auto expandTaskSpace = [&] {
-        // (blocked head, its source, object) -> the object's elements that block it
-        std::map<std::tuple<int, int, int>, std::set<int>> resting_blockers;
-        for (const auto &c : ct.all()) {
-            if (c.kind != TaskConstraint::Kind::Frontier)
-                continue;
-            const auto &pre = hg.graph().vertex(c.pre);
-            if (pre.kind == ElementKind::ObjectAt)
-                resting_blockers[{c.post, c.via, pre.object}].insert(c.pre);
-        }
-        std::set<int> flagged;
-        for (const auto &[key, elements] : resting_blockers) {
-            const int b = std::get<2>(key);
-            const auto &outs = hg.moveOutElements(b);
-            bool everywhere = static_cast<int>(outs.size()) < params_.max_move_outs &&
-                              elements.count(hg.startElement(b)) && elements.count(hg.goalElement(b));
-            for (int m : outs)
-                everywhere = everywhere && elements.count(m);
-            if (everywhere)
-                flagged.insert(b);
-        }
+    // Give each object a new move-out pose in H_T; for `reached` see TransitionSampler::sampleMoveOut.
+    const auto addMoveOuts = [&](const std::set<int> &objects, const std::vector<char> *reached) {
         bool grew = false;
-        for (int b : flagged) {
+        for (int b : objects) {
             std::vector<Eigen::Vector3d> occupied; // every other object's places
             for (const auto &loc : hg.locations())
                 if (loc.object != b)
                     for (const auto &p : loc.poses)
                         occupied.push_back(p.translation());
-            const auto pose = sampler.sampleMoveOut(b, occupied);
+            const auto pose = sampler.sampleMoveOut(b, occupied, reached);
             if (!pose) {
                 result.log.push_back("task space: no move-out pose for o" + std::to_string(b));
                 continue;
@@ -166,6 +150,73 @@ LazyDashResult LazyDash::solve() {
         }
         return grew;
     };
+    // Task-space expansion: an object that blocks the same transition wherever it
+    // can rest (start, goal, every move-out) gets a new move-out pose. After a failed
+    // task query, so does every object that blocks some transition, resting or in a hand.
+    const auto full = [&](int b) { return static_cast<int>(hg.moveOutElements(b).size()) >= params_.max_move_outs; };
+    const auto expandTaskSpace = [&](const std::vector<TaskConstraint> &constraints, bool query_failed) {
+        // (blocked head, its source, object) -> the object's elements that block it
+        std::map<std::tuple<int, int, int>, std::set<int>> resting_blockers;
+        std::set<int> flagged;
+        for (const auto &c : constraints) {
+            if (c.kind != TaskConstraint::Kind::Frontier)
+                continue;
+            const auto &pre = hg.graph().vertex(c.pre);
+            if (pre.kind == ElementKind::ObjectAt)
+                resting_blockers[{c.post, c.via, pre.object}].insert(c.pre);
+            else if (query_failed && pre.kind == ElementKind::RobotObject &&
+                     pre.object != hg.graph().vertex(c.post).object && !full(pre.object))
+                flagged.insert(pre.object);
+        }
+        for (const auto &[key, elements] : resting_blockers) {
+            const int b = std::get<2>(key);
+            if (full(b))
+                continue;
+            bool everywhere = elements.count(hg.startElement(b)) && elements.count(hg.goalElement(b));
+            for (int m : hg.moveOutElements(b))
+                everywhere = everywhere && elements.count(m);
+            if (query_failed || everywhere)
+                flagged.insert(b);
+        }
+        return addMoveOuts(flagged, nullptr);
+    };
+    // After a failed task query, an arm with a free hand that blocks some transition gets a rest pose
+    // to step aside to: its start pose, then sampled ones.
+    const auto expandStepAsides = [&] {
+        std::set<int> arms;
+        for (const auto &c : ct.all())
+            if (const auto &pre = hg.graph().vertex(c.pre);
+                c.kind == TaskConstraint::Kind::Frontier && c.from >= 0 && pre.kind == ElementKind::RobotOnly &&
+                hg.numRestPoses(pre.robot) < params_.max_move_outs)
+                arms.insert(pre.robot);
+        bool grew = false;
+        for (int r : arms) {
+            const bool first = hg.numRestPoses(r) == 0;
+            const auto q = first ? scene_.arms[static_cast<std::size_t>(r)].start : sampler.sampleRestPose(r);
+            if (!q)
+                continue;
+            hg.expandStepAside(r, *q);
+            stats.ht_arcs = hg.graph().numArcs();
+            result.log.push_back("task space: r" + std::to_string(r) + " can step aside to " +
+                                 (first ? "its start pose" : "a sampled pose"));
+            grew = true;
+        }
+        return grew;
+    };
+    // An object that `banned` leaves no way to its goal gets one where another arm or grasp takes it on:
+    // when nothing else helps (`last_resort`), and from then on whenever its way fails again.
+    std::set<int> halfway;
+    const auto expandForStranded = [&](const std::vector<char> &banned, bool last_resort) {
+        if (!last_resort && halfway.empty())
+            return false;
+        const auto reached = hg.reachable(banned);
+        std::set<int> stranded;
+        for (int o = 0; o < hg.numObjects(); ++o)
+            if (!reached[static_cast<std::size_t>(hg.goalElement(o))] && !full(o) && (last_resort || halfway.count(o)))
+                stranded.insert(o);
+        halfway.insert(stranded.begin(), stranded.end());
+        return addMoveOuts(stranded, &reached);
+    };
     const auto out_of_time = [&] { return since(t_start) > params_.time_limit; };
     const auto progress = [&](const std::string &what) {
         if (params_.verbose)
@@ -177,7 +228,7 @@ LazyDashResult LazyDash::solve() {
 
         // Layer 1: the task query, on H_T expanded first if C_T contradicts.
         t = Clock::now();
-        if (expandTaskSpace())
+        if (expandTaskSpace(ct.all(), false))
             progress("outer " + std::to_string(outer) + ": task space expanded (" +
                      std::to_string(stats.move_outs) + " move-outs)");
         TaskSearch search(hg, h, durations);
@@ -189,27 +240,39 @@ LazyDashResult LazyDash::solve() {
         progress("outer " + std::to_string(outer) + ": task query " + (st ? "found S_T" : "failed") + " (" +
                  std::to_string(search.stats().expansions) + " expansions, C_T " + std::to_string(ct.size()) + ")");
         if (!st) {
-            if (search.budgetExhausted()) {
-                // Not a proof that H_T is exhausted: retry with a larger budget and perturbed order.
+            const bool spent = search.budgetExhausted();
+            if (spent) { // no proof that H_T is exhausted: next time with a larger budget and perturbed order
                 task_budget.max_expansions *= 2;
                 task_budget.perturbation = params_.seed * 7919ull + static_cast<std::uint64_t>(outer) + 1;
                 result.log.push_back("task query budget spent; retry with " +
                                      std::to_string(task_budget.max_expansions) + " expansions");
-                if (ct.numTentative() > 0)
-                    lift();
-                continue;
             }
-            if (ct.numTentative() > 0) { // tentative bans may hide the solution
-                lift();
+            // C_T cannot be met in H_T as it is, and could before the fresh ones: expand H_T for those, or
+            // for all C_T if that was not enough. Also lift the tentative bans, which may hide the solution.
+            t = Clock::now();
+            const bool lifts = ct.numTentative() > 0;
+            bool grew = expandStepAsides();
+            grew = expandTaskSpace(fresh, true) ||
+                   ((fresh.empty() || !lifts) && expandTaskSpace(ct.all(), true)) || grew;
+            fresh.clear();
+            stats.task_query += since(t);
+            const bool lifted = lifts && lift();
+            t = Clock::now();
+            grew = expandForStranded(search.banned(), !lifted && !grew) || grew;
+            stats.task_query += since(t);
+            if (lifts || grew || spent)
                 continue;
-            }
             result.failure = "H_T exhausted under C_T";
             break;
         }
 
+        fresh.clear();
+
         // Layer 2: task conflict detection.
         t = Clock::now();
         const auto l2 = layer2.run(*st);
+        for (int arc : l2.changed)
+            cm.dropAnchoredBy(arc);
         result.log.insert(result.log.end(), l2.log.begin(), l2.log.end());
         stats.task_conflicts += since(t);
         progress("  layer 2: " + std::to_string(l2.constraints.size()) + " constraints, " +
@@ -227,6 +290,7 @@ LazyDashResult LazyDash::solve() {
 
         // Layers 3-4: the motion loop for this S_T.
         std::optional<TimedSchedule> previous;
+        CleanUntil clean; // `previous` has no conflict before
         for (int inner = 0; inner < params_.max_inner && !out_of_time(); ++inner) {
             ++stats.inner_iterations;
             t = Clock::now();
@@ -255,12 +319,15 @@ LazyDashResult LazyDash::solve() {
             }
             t = Clock::now();
             TimedSchedule schedule(*l3.schedule, *st, hg, models, params_.resolution, params_.vmax);
-            if (previous)
+            if (previous) {
                 schedule.inheritDelays(*previous);
+                const std::size_t same = schedule.sameUntil(*previous);
+                clean = {std::min(clean.spheres, same), std::min(clean.meshes, same)};
+            }
             Layer4Params l4params = params_.layer4;
             l4params.time_limit = std::max(1.0, params_.time_limit - since(t_start));
             MotionConflicts layer4(hg, *st, models, mesh, l4params, params_.seed + inner);
-            auto l4 = layer4.resolve(schedule);
+            auto l4 = layer4.resolve(schedule, clean);
             stats.conflict_resolution += since(t);
             progress("  layer 4: valid " + std::to_string(l4.valid) + ", h-h " + std::to_string(l4.hh) + ", h-v " +
                      std::to_string(l4.hv) + ", waits " + std::to_string(l4.timing_fixes) + ", ARC " +
@@ -289,9 +356,10 @@ LazyDashResult LazyDash::solve() {
                     if (s.seg.robot < 0 || s.seg.step < 0)
                         continue;
                     const auto &t = hg.graph().arc(st->steps[static_cast<std::size_t>(s.seg.step)].arc).data;
-                    const char *action = t.type == TransitionType::Pick    ? "pick"
-                                         : t.type == TransitionType::Place ? "place"
-                                                                           : "handover";
+                    const char *action = t.type == TransitionType::Pick        ? "pick"
+                                         : t.type == TransitionType::Place     ? "place"
+                                         : t.type == TransitionType::StepAside ? "step aside"
+                                                                               : "handover";
                     result.timeline.push_back({s.seg.robot, s.start, s.end(),
                                                s.seg.kind == MotionSegment::Kind::Stage, action, t.object,
                                                s.seg.holding_grasp >= 0, s.seg.step});
@@ -301,6 +369,7 @@ LazyDashResult LazyDash::solve() {
                 return result;
             }
             previous.emplace(schedule);
+            clean = l4.clean;
             bool grew = false;
             for (auto &m : l4.cm)
                 grew = cm.add(std::move(m)) || grew;
@@ -311,10 +380,12 @@ LazyDashResult LazyDash::solve() {
                     break;
                 // Nothing new for layer 3: set this S_T aside (tentatively).
                 const int consumer = l4.cm.empty() ? -1 : l4.cm.front().consumer_arc;
-                bool added =
-                    consumer >= 0 &&
-                    addTask({{TaskConstraint::Kind::Frontier, l4.cm.front().element, hg.objectHead(consumer),
-                              "layer4: unresolved conflict persists under C_M", true}});
+                const auto setAside = [&](int pre, std::string origin) {
+                    auto c = hg.blockedBy(pre, consumer, std::move(origin));
+                    c.tentative = true;
+                    return addTask({c});
+                };
+                bool added = consumer >= 0 && setAside(l4.cm.front().element, "layer4: unresolved conflict persists under C_M");
                 // An object resting at a move-out pose blocks the move: order the
                 // transition after the object leaves (h-v mapping C_f(B@q, head)).
                 if (consumer >= 0) {
@@ -324,9 +395,7 @@ LazyDashResult LazyDash::solve() {
                     if (e.kind == ElementKind::ObjectAt &&
                         hg.locations()[static_cast<std::size_t>(e.location)].kind == Location::Kind::MoveOut &&
                         std::find(arc.tail.begin(), arc.tail.end(), context) == arc.tail.end())
-                        added = addTask({{TaskConstraint::Kind::Frontier, context, hg.objectHead(consumer),
-                                          "layer4: move persists against " + hg.describe(context), true}}) ||
-                                added;
+                        added = setAside(context, "layer4: move persists against " + hg.describe(context)) || added;
                 }
                 result.log.push_back("layer4: no progress within its budget");
                 if (!added) { // the same S_T would come back unchanged

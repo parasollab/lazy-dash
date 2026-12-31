@@ -28,8 +28,8 @@ const BodyModels::Holding &BodyModels::holdingEntry(int r, int g) const {
             throw std::logic_error("BodyModels: no objects to hold");
         const auto grasp = grasp_sets_.at(idx(r)).grasp(static_cast<std::size_t>(g));
         Holding h;
-        h.planning = std::make_unique<Formation>(arms_.at(idx(r)), objects_.front(), grasp);
-        h.verification = std::make_unique<Formation>(arm_meshes_.at(idx(r)), objects_.front(), grasp);
+        h.planning = std::make_unique<Formation>(arms_.at(idx(r)), *objects_.front(), grasp);
+        h.verification = std::make_unique<Formation>(arm_meshes_.at(idx(r)), *objects_.front(), grasp);
         it = holding_.emplace(std::make_pair(r, g), std::move(h)).first;
     }
     return it->second;

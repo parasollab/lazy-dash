@@ -34,9 +34,9 @@ else:
         """Plan for a lazydash.Scene, or for a scene built with lazydash.scene."""
         return _core.solve(_loaded(scene), params or Params())
 
-    def result_json(scene, result, urdf_path="", stride=1):
+    def result_json(scene, result, stride=1):
         """A run as JSON text for the viewers; `stride` keeps every stride-th timestep."""
-        return _core.result_json(_loaded(scene), result, urdf_path, stride)
+        return _core.result_json(_loaded(scene), result, stride)
 
 
 def stats(result) -> dict:

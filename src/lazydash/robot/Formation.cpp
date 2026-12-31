@@ -41,10 +41,8 @@ FormationModel::FormationModel(const comotion::RobotModel &leader,
     comotion::LinkInfo held;
     held.name = kHeldObjectLink;
     held.index = static_cast<int>(links_.size());
-    for (const auto &s : localSpheres(follower)) {
+    for (const auto &s : localSpheres(follower))
         held.collision_spheres.push_back({s.center, s.radius, held.index});
-        ++num_follower_spheres_;
-    }
     comotion::JointInfo joint;
     joint.name = std::string(kHeldObjectLink) + "_joint";
     joint.type = "fixed";
@@ -86,21 +84,23 @@ void allowExchangeContact(comotion::RobotModel &arm, const Grasp &grasp,
     };
     const auto mine = hand(grasp), theirs = hand(other_grasp);
     for (const auto &a : mine) {
+        if (arm.linkIndex(a) < 0)
+            continue; // a gantry has the same hand, but no wrist
         arm.allowContact(a, other.contactId(), kHeldObjectLink);
         for (const auto &b : theirs)
             arm.allowContact(a, other.contactId(), b);
     }
 }
 
-Formation::Formation(std::shared_ptr<const comotion::RobotModel> leader,
-                     std::shared_ptr<const comotion::RobotModel> follower, Grasp grasp)
-    : leader_(std::move(leader)), follower_(std::move(follower)), grasp_(std::move(grasp)) {
+Formation::Formation(std::shared_ptr<const comotion::RobotModel> leader, const comotion::RobotModel &follower,
+                     Grasp grasp)
+    : leader_(std::move(leader)), grasp_(std::move(grasp)) {
     ee_index_ = leader_->linkIndex(grasp_.ee_link);
     if (ee_index_ < 0)
         throw std::invalid_argument("Formation: unknown link " + grasp_.ee_link);
-    if (follower_->numJoints() != 3)
+    if (follower.numJoints() != 3)
         throw std::invalid_argument("Formation: follower must be a positional object");
-    model_ = std::make_shared<FormationModel>(*leader_, *follower_, grasp_);
+    model_ = std::make_shared<FormationModel>(*leader_, follower, grasp_);
 }
 
 Eigen::Isometry3d Formation::followerPose(const std::vector<double> &leader_q) const {
@@ -111,27 +111,6 @@ Eigen::Isometry3d Formation::followerPose(const std::vector<double> &leader_q) c
 std::vector<double> Formation::followerConfig(const std::vector<double> &leader_q) const {
     const Eigen::Vector3d p = followerPose(leader_q).translation();
     return {p.x(), p.y(), p.z()};
-}
-
-comotion::Path Formation::followerPath(const comotion::Path &leader_path) const {
-    // Dense: follower waypoints follow FK of the interpolated leader.
-    comotion::Path path;
-    if (leader_path.empty())
-        return path;
-    for (std::size_t t = 0; t <= leader_path.arrival_timestep(); ++t)
-        path.push_back(followerConfig(leader_path.config_at_timestep(t)));
-    path.markDenseTimestepsImplicit();
-    return path;
-}
-
-Eigen::Isometry3d Formation::graspTransform(const comotion::RobotModel &leader,
-                                            const std::string &ee_link,
-                                            const std::vector<double> &leader_q,
-                                            const Eigen::Isometry3d &object_pose) {
-    const int index = leader.linkIndex(ee_link);
-    if (index < 0)
-        throw std::invalid_argument("Formation: unknown link " + ee_link);
-    return Eigen::Isometry3d(linkPose(leader, index, leader_q).matrix()).inverse() * object_pose;
 }
 
 } // namespace lazydash

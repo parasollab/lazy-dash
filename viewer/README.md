@@ -1,17 +1,22 @@
 # Viewers
 
 `python3 viewer/serve.py` opens them at http://127.0.0.1:8765/viewer/. The pages load three.js
-from a CDN, so the browser needs network access.
+from a CDN and draw with WebGL, so the browser needs network access and graphics acceleration.
 
-- **Scene viewer** (`scene.html`): shows a scene, edits its JSON and checks it for schema errors,
-  overlaps and blocks out of reach. These are quick tests; `build/check_scene <scene>` tests the grasps.
-- **Result viewer** (`result.html`): plays back a file written by `lazydash_solve --out`, with the
-  arms' timeline. Keys: space, arrows, `,` and `.`.
+- **Scene viewer** (`scene.html`): shows a scene and its JSON, and checks it for schema errors,
+  collisions, and blocks that no arm can pick, place or hand over. These are quick tests;
+  `build/check_scene <scene>` tests the grasps.
+- **Scene builder** (`scene.html?new=1`, or the Build tab on any scene): adds arms, blocks, walls,
+  boxes and pillars, which the mouse then drags into place. Save asks where to put the file and
+  shows the command that solves it.
+- **Result viewer** (`result.html`): plays back what `lazydash_solve --out` or one of the baselines
+  writes, with the arms' timeline. Keys: space, arrows, `,` and `.`.
 - **Results browser** (`results.html`): planning time, representation size, success and makespan against
-  the paper's runs. It reads what `runner/run_eval.sh` writes, or
-  `runner/aggregate_results.py` for any other trials.
+  the paper's runs, or of all methods. It reads the `results.json` of `runner/run_eval.sh paper` and
+  `runner/compare_methods.py`; `runner/aggregate_results.py` makes one of any other trials.
 
 Each page takes `?file=<path in the repository>`, for example
 `scene.html?file=resources/scenes/paper/sorting-4robots-4objects.json`.
 
-`render_video.py` turns a result into an mp4.
+`render_video.py` turns a result into an mp4. `runner/make_videos.sh` does so for ten of the paper's
+scenes, and `runner/make_report.py` puts them on a page next to the paper's results.

@@ -15,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lazydash {
@@ -29,10 +30,16 @@ struct Layer4Params {
     double time_limit = 1e9;        // s for one resolve() (the run's remaining time)
 };
 
+/// The times before which a schedule is known to be free of conflicts, on both levels.
+struct CleanUntil {
+    std::size_t spheres = 0, meshes = 0;
+};
+
 struct Layer4Result {
     bool valid = false;                    // conflict-free on both validity levels
     std::vector<MotionConstraint> cm;      // new C_M -> layer 3
     std::vector<TaskConstraint> ct;        // new C_T (anchored stages) -> layer 1
+    CleanUntil clean;                      // of the schedule as it is left
     int hh = 0, hv = 0, timing_fixes = 0, arc_repairs = 0, mesh_conflicts = 0;
     std::vector<std::string> log;
     double seconds = 0.0;
@@ -46,7 +53,8 @@ public:
     MotionConflicts(const TaskHypergraph &hg, const TaskSchedule &st, const BodyModels &models,
                     const MeshVerifier &mesh, Layer4Params params = {}, std::uint64_t seed = 1);
 
-    Layer4Result resolve(TimedSchedule &schedule);
+    /// Scans from `clean` on.
+    Layer4Result resolve(TimedSchedule &schedule, CleanUntil clean = {});
 
     struct Bodies {
         std::vector<const comotion::RobotModel *> robots;
@@ -73,6 +81,8 @@ private:
     bool tryTiming(TimedSchedule &schedule, const Found &c, Layer4Result &out, std::size_t &changed);
     bool tryArc(TimedSchedule &schedule, const Found &c, Layer4Result &out, std::size_t &changed);
     std::vector<comotion::ObstacleSphere> armRegion(const TimedSchedule &schedule, int arm, std::size_t t) const;
+    /// The H_T arcs between which `arm` is at t: its last transition (or the source) and the next (or -1).
+    std::pair<int, int> arcsAround(const TimedSchedule &schedule, int arm, std::size_t t) const;
 
     const TaskHypergraph &hg_;
     const TaskSchedule &st_;

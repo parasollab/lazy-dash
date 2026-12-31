@@ -81,13 +81,13 @@ function gridView(main, columns, note) {
   for (const fam of visibleFamilies()) {
     const cells = columns.map(([, parts]) => parts.flatMap(([m, part, dashed]) => lines(fam, m, part, dashed)));
     const vals = cells.flat().flatMap(s => s.points.flatMap(p => [p.y, p.lo, p.hi]));
-    const y = domain(vals, true);
+    const y = domain(vals.map(v => v && Math.max(v, 0.001)), true); // smaller values are drawn on the axis
     const row = h("div", { class: "cols", style: `grid-template-columns:${tmpl}` });
     main.append(h("section", { class: "fam" }, h("h3", {}, fam.label), row));
     columns.forEach(([title], j) => {
       const cell = h("div", { class: "cell", "data-col": title });
       row.append(cell);
-      linePlot(cell, cells[j], { log: true, y, x: xDomain(fam), height: 165, xLabel: "blocks",
+      linePlot(cell, cells[j], { log: true, y, x: xDomain(fam), height: 165, xLabel: "objects",
         digits: 2, aria: `${fam.label}, ${title}`, context: `${fam.label}\n` });
     });
   }
@@ -102,7 +102,7 @@ function wrapView(main, metric, o, note) {
     const cell = h("div", { class: "cell" }, h("h3", {}, fam.label));
     wrap.append(cell);
     const vals = series.flatMap(s => s.points.flatMap(p => [p.y, p.hi]));
-    linePlot(cell, series, { ...o, y: domain(vals, false, o.y), x: xDomain(fam), height: 220, xLabel: "blocks",
+    linePlot(cell, series, { ...o, y: domain(vals, false, o.y), x: xDomain(fam), height: 220, xLabel: "objects",
       direct: series.length <= 4, aria: `${fam.label}, ${metric}`, context: `${fam.label}\n` });
   }
 }
@@ -112,7 +112,7 @@ function tableView(main) {
   const cols = [["success", "success", p => p.success == null ? null : `${fmt(100 * p.success, 0)}%`],
     ["time s", "total", p => p.total && fmt(p.total[0], 1)], ["makespan", "makespan", p => p.makespan && fmt(p.makespan[0], 0)],
     ["H_T V", "htv", p => p.htv && fmt(p.htv[0], 0)], ["runs", "runs", p => p.runs]];
-  const head1 = h("tr", {}, h("th", { class: "l", rowspan: 2 }, "scene"), h("th", { rowspan: 2 }, "blocks"),
+  const head1 = h("tr", {}, h("th", { class: "l", rowspan: 2 }, "scene"), h("th", { rowspan: 2 }, "objects"),
     ...ss.map(s => h("th", { class: "grp", colspan: cols.length }, s.label)));
   const head2 = h("tr", {}, ...ss.flatMap(() => cols.map(([label], i) => h("th", { class: i ? null : "first" }, label))));
   const body = [];
@@ -133,7 +133,8 @@ function render() {
   main.replaceChildren();
   if (!DATA) return;
   if (!visibleSeries().length || !visibleFamilies().length) return main.append(h("p", { class: "empty" }, "Select at least one series and one scene."));
-  if (view === "times") gridView(main, TIME_COLS, "Planning time by stage, as in the paper's Fig. 8. Median over solved runs, band = interquartile range, log y shared across a row. In (1) dashed is task planning and solid is motion planning, for every series.");
+  const dash = DATA.series.some(s => s.label.includes("MM-DaSH")) ? " DaSH plans every motion first (solid) and then searches them for a plan (dashed)." : "";
+  if (view === "times") gridView(main, TIME_COLS, `Planning time by stage, as in the paper's Fig. 8. Median over solved runs, band = interquartile range, log y shared across a row. In (1) dashed is task planning and solid is motion planning, for every series.${dash}`);
   else if (view === "sizes") gridView(main, SIZE_COLS, "Representation sizes, as in the paper's Fig. 7. Median over solved runs, band = interquartile range, log y shared across a row.");
   else if (view === "success") wrapView(main, "success", { y: [0, 105], unit: "%", digits: 0 }, "Share of runs solved within the time limit.");
   else if (view === "makespan") wrapView(main, "makespan", { unit: "", digits: 0 }, `Makespan in the paper's timesteps (ours divided by ${DATA.paper_step}). Median over solved runs, band = interquartile range.`);

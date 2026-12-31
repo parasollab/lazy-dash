@@ -1,6 +1,5 @@
 #pragma once
 
-#include "comotion/planning/Path.h"
 #include "comotion/robot/RobotModel.h"
 
 #include <Eigen/Geometry>
@@ -35,11 +34,6 @@ class FormationModel : public comotion::RobotModel {
 public:
     FormationModel(const comotion::RobotModel &leader, const comotion::RobotModel &follower,
                    const Grasp &grasp);
-
-    std::size_t numFollowerSpheres() const { return num_follower_spheres_; }
-
-private:
-    std::size_t num_follower_spheres_ = 0;
 };
 
 /// Let the gripping links of `grasp` on `arm` touch robot `other` (only
@@ -55,14 +49,11 @@ void allowExchangeContact(comotion::RobotModel &arm, const Grasp &grasp,
 
 /// Formation constraint f_c(r, o, g): a manipulator (leader) and an object (follower)
 /// coupled by a fixed end-effector-to-object transform. The composition space is
-/// the leader's configuration space; the follower's path comes from `followerPath`.
+/// the leader's configuration space.
 class Formation {
 public:
-    Formation(std::shared_ptr<const comotion::RobotModel> leader,
-              std::shared_ptr<const comotion::RobotModel> follower, Grasp grasp);
+    Formation(std::shared_ptr<const comotion::RobotModel> leader, const comotion::RobotModel &follower, Grasp grasp);
 
-    const comotion::RobotModel &leader() const { return *leader_; }
-    const comotion::RobotModel &follower() const { return *follower_; }
     const Grasp &grasp() const { return grasp_; }
     std::shared_ptr<const FormationModel> model() const { return model_; }
 
@@ -70,18 +61,9 @@ public:
     Eigen::Isometry3d followerPose(const std::vector<double> &leader_q) const;
     /// Follower configuration (position) when the leader is at `leader_q`.
     std::vector<double> followerConfig(const std::vector<double> &leader_q) const;
-    /// Follower path with the same timing as `leader_path`.
-    comotion::Path followerPath(const comotion::Path &leader_path) const;
-
-    /// Grasp that holds the follower at `object_pose` when the leader is at `leader_q`.
-    static Eigen::Isometry3d graspTransform(const comotion::RobotModel &leader,
-                                            const std::string &ee_link,
-                                            const std::vector<double> &leader_q,
-                                            const Eigen::Isometry3d &object_pose);
 
 private:
     std::shared_ptr<const comotion::RobotModel> leader_;
-    std::shared_ptr<const comotion::RobotModel> follower_;
     Grasp grasp_;
     int ee_index_ = -1;
     std::shared_ptr<const FormationModel> model_;

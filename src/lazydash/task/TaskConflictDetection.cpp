@@ -2,14 +2,33 @@
 
 #include <algorithm>
 #include <iterator>
-#include <set>
-#include <sstream>
 
 namespace lazydash {
+
+namespace {
+
+constexpr int kPreferredSamples = 20; // handovers sampled at most to find a preferred one
+
+} // namespace
 
 TaskConflictDetection::TaskConflictDetection(const TaskHypergraph &hg, TransitionSampler &sampler,
                                              const BodyModels &models, int resample_budget)
     : hg_(hg), sampler_(sampler), models_(models), resample_budget_(resample_budget) {}
+
+void TaskConflictDetection::invalidate(int arc) {
+    const auto failed = cache_.find(arc);
+    const auto known = branches_.find(arc);
+    if (failed == cache_.end() || !stale_.insert(arc).second || known == branches_.end())
+        return;
+    auto &all = known->second;
+    const auto it = std::find_if(all.begin(), all.end(), [&](const auto &a) {
+        return a.q_approach == failed->second.q_approach;
+    });
+    // Behind a random number of the others, so that every pair of branches of two transitions gets its turn.
+    if (all.end() - it > 1)
+        std::rotate(it, it + 1, it + 2 + std::uniform_int_distribution<std::ptrdiff_t>(0, all.end() - it - 2)(rng_));
+    std::stable_partition(all.begin(), all.end(), preferred_);
+}
 
 std::vector<int> TaskConflictDetection::blockers(const TransitionAnchors &a,
                                                  const std::map<int, Resting> &resting) const {
@@ -25,6 +44,9 @@ std::vector<int> TaskConflictDetection::blockers(const TransitionAnchors &a,
     case TransitionType::Handover:
         statics = {{a.robot, a.grasp, &a.q_grasp}, {a.robot, -1, &a.q_approach},
                    {a.robot2, -1, &a.q2_approach}, {a.robot2, a.grasp2, &a.q2_grasp}};
+        break;
+    case TransitionType::StepAside: // at the rest pose
+        statics = {{a.robot, -1, &a.q_approach}};
         break;
     default:
         break;
@@ -72,8 +94,9 @@ TaskConflictResult TaskConflictDetection::run(const TaskSchedule &st) {
         std::optional<TransitionAnchors> anchors;
         std::vector<int> hit;
         std::set<int> geometric; // blockers on every choice of the transition
-        if (auto it = cache_.find(step.arc); it != cache_.end()) {
-            anchors = it->second;
+        const auto last = cache_.find(step.arc);
+        if (last != cache_.end() && !stale_.count(step.arc)) {
+            anchors = last->second;
             hit = blockers(*anchors, resting);
         }
         const bool pick_place = arc.data.type == TransitionType::Pick || arc.data.type == TransitionType::Place;
@@ -113,14 +136,18 @@ TaskConflictResult TaskConflictDetection::run(const TaskSchedule &st) {
             auto sample = sampler_.sample(step.arc);
             if (!sample)
                 break;
+            for (int k = 1; k < kPreferredSamples && !preferred_(*sample); ++k)
+                if (auto other = sampler_.sample(step.arc))
+                    sample = std::move(other);
             if (anchors)
                 ++out.resamples;
             anchors = std::move(sample);
             hit = blockers(*anchors, resting);
         }
         if (!anchors) {
-            // No anchors within budget: a tentative tier-2 constraint. Handover
-            // anchors do not depend on the object, so all its copies are set aside.
+            // No anchors. A pick or place has none on any IK branch: for good. A handover has none
+            // within budget: a tentative tier-2 constraint, on all its copies, as its anchors do not
+            // depend on the object.
             std::vector<int> arcs{step.arc};
             if (arc.data.type == TransitionType::Handover)
                 for (int a = 0; a < hg_.graph().numArcs(); ++a) {
@@ -131,21 +158,24 @@ TaskConflictResult TaskConflictDetection::run(const TaskSchedule &st) {
                 }
             for (int a : arcs) {
                 TaskConstraint c{TaskConstraint::Kind::Frontier, hg_.objectTail(a), hg_.objectHead(a),
-                                 "layer2: no anchors for " + hg_.describeArc(a), true, 2, a};
+                                 "layer2: no anchors for " + hg_.describeArc(a), !pick_place, 2, a};
                 out.constraints.push_back(c);
             }
             out.log.push_back("layer2: no anchors for " + hg_.describeArc(step.arc) +
                               (arcs.size() > 1 ? " (and " + std::to_string(arcs.size() - 1) + " other blocks)" : ""));
             continue;
         }
+        if (last != cache_.end() && !last->second.sameConfigs(*anchors))
+            out.changed.push_back(step.arc);
         cache_[step.arc] = *anchors;
+        stale_.erase(step.arc);
         for (int b : hit) {
             ++out.conflicts;
             const bool branch_only = pick_place && !geometric.count(b);
-            TaskConstraint c{TaskConstraint::Kind::Frontier, resting.at(b).element, head,
-                             "layer2: " + hg_.describeArc(step.arc) + " blocked by " +
-                                 hg_.describe(resting.at(b).element) + (branch_only ? " (this IK branch)" : ""),
-                             anchors->resampleable() || branch_only};
+            auto c = hg_.blockedBy(resting.at(b).element, step.arc,
+                                   "layer2: " + hg_.describeArc(step.arc) + " blocked by " +
+                                       hg_.describe(resting.at(b).element) + (branch_only ? " (this IK branch)" : ""));
+            c.tentative = anchors->resampleable() || branch_only;
             c.via = hg_.objectTail(step.arc); // this transition's source, not every way to `head`
             out.log.push_back(c.origin);
             out.constraints.push_back(std::move(c));

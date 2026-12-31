@@ -3,11 +3,12 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <random>
+#include <set>
 #include <tuple>
 #include <unordered_map>
-#include <unordered_set>
 
 namespace lazydash {
 
@@ -43,6 +44,7 @@ void TaskSearch::reset() {
     schedule_ = {};
     te_on_element_.assign(static_cast<std::size_t>(hg_.graph().numVertices()), -1);
     tail_on_frontier_.assign(static_cast<std::size_t>(hg_.graph().numArcs()), 0);
+    where_.assign(static_cast<std::size_t>(hg_.numObjects()), -1);
     frontier_key_ = 0;
     stats_ = {};
     budget_exhausted_ = false;
@@ -61,12 +63,21 @@ int TaskSearch::addVertex(int element, int producer, std::vector<std::uint64_t> 
     return static_cast<int>(schedule_.vertices.size()) - 1;
 }
 
+std::uint64_t TaskSearch::keyOf(const TEVertex &v) const {
+    std::uint64_t key = element_salt_[static_cast<std::size_t>(v.element)] ^ (key_histories_ ? v.history_hash : 0);
+    if (key_arms_ && hg_.graph().vertex(v.element).robot >= 0)
+        key ^= mix(static_cast<std::uint64_t>(v.arc) + 1);
+    return mix(key);
+}
+
 void TaskSearch::putOnFrontier(int te) {
     const auto &v = schedule_.vertices[static_cast<std::size_t>(te)];
     te_on_element_[static_cast<std::size_t>(v.element)] = te;
+    if (const int o = hg_.graph().vertex(v.element).object; o >= 0)
+        where_[static_cast<std::size_t>(o)] = v.element;
     for (int a : hg_.graph().outArcs(v.element))
         ++tail_on_frontier_[static_cast<std::size_t>(a)];
-    frontier_key_ += mix(element_salt_[static_cast<std::size_t>(v.element)] ^ (key_histories_ ? v.history_hash : 0));
+    frontier_key_ += keyOf(v);
 }
 
 void TaskSearch::takeFromFrontier(int te) {
@@ -74,7 +85,7 @@ void TaskSearch::takeFromFrontier(int te) {
     te_on_element_[static_cast<std::size_t>(v.element)] = -1;
     for (int a : hg_.graph().outArcs(v.element))
         --tail_on_frontier_[static_cast<std::size_t>(a)];
-    frontier_key_ -= mix(element_salt_[static_cast<std::size_t>(v.element)] ^ (key_histories_ ? v.history_hash : 0));
+    frontier_key_ -= keyOf(v);
 }
 
 std::vector<std::uint64_t> TaskSearch::mergedHistory(const std::vector<int> &tail_te) const {
@@ -106,6 +117,7 @@ double TaskSearch::finishTime(int arc, double not_before) const {
         ready = std::max(arrival(t.robot, onFrontier(hg_.objectTail(arc))),
                          arrival(t.robot2, onFrontier(hg_.robotElement(t.robot2))));
         break;
+    case TransitionType::StepAside: ready = arrival(t.robot, onFrontier(hg_.robotElement(t.robot))); break;
     default: return not_before;
     }
     return ready + d.stageTime();
@@ -128,11 +140,11 @@ void TaskSearch::fire(int arc) {
                     continue;
                 for (std::size_t s = 0; s < steps.size(); ++s)
                     for (int te : steps[s].tail)
-                        if (schedule_.vertices[static_cast<std::size_t>(te)].element == c.pre)
+                        if (isPre(c, schedule_.vertices[static_cast<std::size_t>(te)]))
                             step.after.push_back(static_cast<int>(s));
             }
         for (const auto &c : constraints_->all()) {
-            if (c.kind != TaskConstraint::Kind::Frontier ||
+            if (c.kind != TaskConstraint::Kind::Frontier || (c.from >= 0 && c.from != arc) ||
                 std::find(a.head.begin(), a.head.end(), c.pre) == a.head.end())
                 continue;
             for (std::size_t s = 0; s < steps.size(); ++s) {
@@ -157,6 +169,7 @@ void TaskSearch::fire(int arc) {
     for (int e : a.head) {
         const int te = addVertex(e, index, history);
         auto &v = schedule_.vertices[static_cast<std::size_t>(te)];
+        v.arc = arc;
         v.ready = step.finish;
         v.point = point;
         if (a.data.type == TransitionType::Source) {
@@ -205,71 +218,15 @@ std::vector<int> TaskSearch::candidates(const TaskConstraints &constraints) cons
     for (int o = 0; o < hg_.numObjects(); ++o)
         is_goal[static_cast<std::size_t>(hg_.goalElement(o))] = 1;
     std::vector<char> must_wait(static_cast<std::size_t>(hg_.numObjects()), 0);
-    std::map<int, std::vector<int>> goal_orders; // goal(B) -> C_f(goal(B), goal(A)) with A not there yet
-    for (int ci = 0; ci < static_cast<int>(constraints.size()); ++ci) {
-        const auto &c = constraints.at(ci);
+    for (const auto &c : constraints.all())
         if (c.kind == TaskConstraint::Kind::Frontier && is_goal[static_cast<std::size_t>(c.pre)] &&
-            is_goal[static_cast<std::size_t>(c.post)] && te_on_element_[static_cast<std::size_t>(c.post)] < 0) {
+            is_goal[static_cast<std::size_t>(c.post)] && te_on_element_[static_cast<std::size_t>(c.post)] < 0)
             must_wait[static_cast<std::size_t>(g.vertex(c.pre).object)] = 1;
-            goal_orders[c.pre].push_back(ci);
-        }
-    }
-    // Exact pruning: placing B at goal(B) is excluded when some A could then
-    // never reach goal(A), since goal elements stay on the frontier for good.
-    std::map<int, std::vector<char>> reach_of; // object -> elements it can still reach (ignoring C_T)
-    const auto reachable = [&](int object) -> const std::vector<char> & {
-        auto it = reach_of.find(object);
-        if (it != reach_of.end())
-            return it->second;
-        std::vector<char> seen(static_cast<std::size_t>(g.numVertices()), 0);
-        std::vector<int> open;
-        for (int v = 0; v < g.numVertices(); ++v)
-            if (te_on_element_[static_cast<std::size_t>(v)] >= 0 && g.vertex(v).object == object &&
-                (g.vertex(v).kind == ElementKind::ObjectAt || g.vertex(v).kind == ElementKind::RobotObject)) {
-                seen[static_cast<std::size_t>(v)] = 1;
-                open.push_back(v);
-            }
-        while (!open.empty()) {
-            const int v = open.back();
-            open.pop_back();
-            for (int a : g.outArcs(v)) {
-                if (hg_.objectTail(a) != v)
-                    continue;
-                const int w = hg_.objectHead(a);
-                if (w >= 0 && !seen[static_cast<std::size_t>(w)]) {
-                    seen[static_cast<std::size_t>(w)] = 1;
-                    open.push_back(w);
-                }
-            }
-        }
-        return reach_of.emplace(object, std::move(seen)).first->second;
-    };
-    const auto deadEnd = [&](const auto &a) {
-        for (int e : a.head) {
-            const auto orders = goal_orders.find(e);
-            if (orders == goal_orders.end())
-                continue;
-            for (int ci : orders->second) {
-                const int target = constraints.at(ci).post;
-                const auto &seen = reachable(g.vertex(target).object);
-                bool open_route = false;
-                for (int b : g.inArcs(target)) {
-                    if (hg_.objectHead(b) != target || !seen[static_cast<std::size_t>(hg_.objectTail(b))])
-                        continue;
-                    bool forever = false;
-                    for (int cj : constraints.onPost(target)) {
-                        const auto &c = constraints.at(cj);
-                        forever = forever ||
-                                  (c.kind == TaskConstraint::Kind::Frontier && is_goal[static_cast<std::size_t>(c.pre)] &&
-                                   (c.pre == e || te_on_element_[static_cast<std::size_t>(c.pre)] >= 0) &&
-                                   c.appliesTo(hg_.objectTail(b), b));
-                    }
-                    open_route = open_route || !forever;
-                }
-                if (!open_route)
+    const auto tooEarly = [&](const auto &a) { // B to its goal, with an A not there yet that has to go first
+        for (int e : a.head)
+            for (int first : goals_first_[static_cast<std::size_t>(e)])
+                if (te_on_element_[static_cast<std::size_t>(first)] < 0)
                     return true;
-            }
-        }
         return false;
     };
     struct Timed {
@@ -278,6 +235,7 @@ std::vector<int> TaskSearch::candidates(const TaskConstraints &constraints) cons
         int arc;
     };
     std::vector<Timed> timed;
+    std::vector<int> aside;   // arms stepping aside, offered after the objects' moves
     std::vector<int> returns; // round trips (unlimited round only), offered last
     // A pick taking the last free arm while others hold objects leaves no
     // handover partner (gridlock risk), so it counts as a detour.
@@ -294,15 +252,12 @@ std::vector<int> TaskSearch::candidates(const TaskConstraints &constraints) cons
         if (tail_on_frontier_[static_cast<std::size_t>(arc)] != static_cast<int>(a.tail.size()))
             continue;
         const int object_tail = hg_.objectTail(arc), object_head = hg_.objectHead(arc);
-        const double h_head = h(object_head);
-        if (h_head == Heuristic::kInfinity)
+        const bool steps_aside = a.data.type == TransitionType::StepAside;
+        if (steps_aside ? !inTheWay(arc) : h(object_head) == Heuristic::kInfinity)
             continue;
         // Round trips (return to an element in the history) are offered only
         // in the last round, after every other candidate.
-        const auto &tail_vertex =
-            schedule_.vertices[static_cast<std::size_t>(te_on_element_[static_cast<std::size_t>(object_tail)])];
-        const auto &tail_element = g.vertex(object_tail);
-        const bool round_trip = isReturn(arc);
+        const bool round_trip = !steps_aside && isReturn(arc);
         if (round_trip && !allow_returns_)
             continue;
 
@@ -314,7 +269,8 @@ std::vector<int> TaskSearch::candidates(const TaskConstraints &constraints) cons
                 if (c.kind == TaskConstraint::Kind::Frontier) {
                     // `pre` on the frontier before firing, so C_f(v, head(b))
                     // also forbids b from consuming v.
-                    blocked = c.appliesTo(object_tail, arc) && te_on_element_[static_cast<std::size_t>(c.pre)] >= 0;
+                    blocked = c.appliesTo(object_tail, arc) && te_on_element_[static_cast<std::size_t>(c.pre)] >= 0 &&
+                              isPre(c, onFrontier(c.pre));
                 } else if (c.kind == TaskConstraint::Kind::History) {
                     if (history.empty()) {
                         std::vector<int> tail_te;
@@ -330,12 +286,14 @@ std::vector<int> TaskSearch::candidates(const TaskConstraints &constraints) cons
             if (blocked)
                 break;
         }
-        if (blocked || deadEnd(a))
+        if (blocked || tooEarly(a))
             continue;
-        if (round_trip) {
-            returns.push_back(arc); // last, and out of the objects' ranking
+        if (steps_aside || round_trip) {
+            (steps_aside ? aside : returns).push_back(arc); // out of the objects' ranking
             continue;
         }
+        const auto &tail_vertex = onFrontier(object_tail);
+        const auto &tail_element = g.vertex(object_tail);
         bool unblocks = false;
         for (int e : a.tail)
             unblocks = unblocks || blocking[static_cast<std::size_t>(e)];
@@ -375,19 +333,45 @@ std::vector<int> TaskSearch::candidates(const TaskConstraints &constraints) cons
     std::vector<int> out;
     for (const auto &c : timed)
         out.push_back(c.arc);
+    out.insert(out.end(), aside.begin(), aside.end());
     out.insert(out.end(), returns.begin(), returns.end());
     return out;
 }
 
+bool TaskSearch::inTheWay(int arc) const {
+    const int arm = hg_.graph().arc(arc).tail.front();
+    const auto &now = onFrontier(arm);
+    const auto &held = holds_back_[static_cast<std::size_t>(arm)];
+    return now.arc != arc && std::any_of(held.begin(), held.end(), [&](const auto &h) {
+        return isPre(constraints_->at(h.first), now) &&
+               tail_on_frontier_[static_cast<std::size_t>(h.second)] ==
+                   static_cast<int>(hg_.graph().arc(h.second).tail.size());
+    });
+}
+
+std::vector<int> TaskSearch::sinceRest(int object) const {
+    std::vector<int> out{te_on_element_[static_cast<std::size_t>(where_[static_cast<std::size_t>(object)])]};
+    while (true) {
+        const auto &v = schedule_.vertices[static_cast<std::size_t>(out.back())];
+        if (hg_.graph().vertex(v.element).kind == ElementKind::ObjectAt)
+            return out;
+        const auto &step = schedule_.steps[static_cast<std::size_t>(v.producer)];
+        for (int te : step.tail)
+            if (schedule_.vertices[static_cast<std::size_t>(te)].element == hg_.objectTail(step.arc))
+                out.push_back(te);
+    }
+}
+
 bool TaskSearch::isReturn(int arc) const {
-    const int tail = hg_.objectTail(arc), head = hg_.objectHead(arc);
-    if (tail < 0 || head < 0 || te_on_element_[static_cast<std::size_t>(tail)] < 0)
+    const int head = hg_.objectHead(arc);
+    if (!onFrontier(hg_.objectTail(arc)).inHistory(head))
         return false;
-    const auto &e = hg_.graph().vertex(tail);
-    if (e.kind == ElementKind::ObjectAt &&
-        hg_.locations()[static_cast<std::size_t>(e.location)].kind == Location::Kind::MoveOut)
-        return false; // leaving a move-out is the planned way back
-    return onFrontier(tail).inHistory(head);
+    if (hg_.graph().vertex(head).kind == ElementKind::ObjectAt)
+        return true;
+    const auto recent = sinceRest(hg_.graph().arc(arc).data.object);
+    return std::any_of(recent.begin(), recent.end(), [&](int te) {
+        return schedule_.vertices[static_cast<std::size_t>(te)].element == head;
+    });
 }
 
 std::vector<char> TaskSearch::bannedArcs(const TaskConstraints &constraints) const {
@@ -398,7 +382,7 @@ std::vector<char> TaskSearch::bannedArcs(const TaskConstraints &constraints) con
         for (int post : arc.head) {
             for (int ci : constraints.onPost(post)) {
                 const auto &c = constraints.at(ci);
-                if (c.kind == TaskConstraint::Kind::Frontier && c.appliesTo(hg_.objectTail(a), a) &&
+                if (c.kind == TaskConstraint::Kind::Frontier && c.from < 0 && c.appliesTo(hg_.objectTail(a), a) &&
                     std::find(arc.tail.begin(), arc.tail.end(), c.pre) != arc.tail.end())
                     banned[static_cast<std::size_t>(a)] = 1;
             }
@@ -407,31 +391,132 @@ std::vector<char> TaskSearch::bannedArcs(const TaskConstraints &constraints) con
     return banned;
 }
 
-bool TaskSearch::routesCut(const TaskConstraints &constraints) const {
+void TaskSearch::collectConditions(const TaskConstraints &constraints) {
     const auto &g = hg_.graph();
-    const auto banned = bannedArcs(constraints);
+    const auto V = static_cast<std::size_t>(g.numVertices());
+    // Goals are never left: if B at its goal blocks every arc into goal(A), A has to be there first.
+    goals_first_.assign(V, {});
     for (int o = 0; o < hg_.numObjects(); ++o) {
-        std::vector<char> seen(static_cast<std::size_t>(g.numVertices()), 0);
-        std::vector<int> open{hg_.startElement(o)};
-        seen[static_cast<std::size_t>(open.back())] = 1;
-        bool reached = false;
-        while (!open.empty() && !reached) {
-            const int v = open.back();
-            open.pop_back();
-            reached = v == hg_.goalElement(o);
-            for (int a : g.outArcs(v)) {
-                if (banned[static_cast<std::size_t>(a)] || hg_.objectTail(a) != v)
-                    continue;
-                const int w = hg_.objectHead(a);
-                if (w >= 0 && !seen[static_cast<std::size_t>(w)]) {
-                    seen[static_cast<std::size_t>(w)] = 1;
-                    open.push_back(w);
-                }
+        const int target = hg_.goalElement(o);
+        std::map<int, int> blocks; // goal(B) -> how many of these arcs it blocks
+        int arcs = 0;
+        for (int a : g.inArcs(target)) {
+            if (banned_[static_cast<std::size_t>(a)])
+                continue;
+            ++arcs;
+            std::set<int> goals;
+            for (int ci : constraints.onPost(target)) {
+                const auto &c = constraints.at(ci);
+                const auto &pre = g.vertex(c.pre);
+                if (c.kind == TaskConstraint::Kind::Frontier && c.appliesTo(hg_.objectTail(a), a) &&
+                    pre.kind == ElementKind::ObjectAt && pre.object != o && hg_.goalElement(pre.object) == c.pre)
+                    goals.insert(c.pre);
+            }
+            for (int e : goals)
+                ++blocks[e];
+        }
+        for (const auto &[e, n] : blocks)
+            if (n == arcs)
+                goals_first_[static_cast<std::size_t>(e)].push_back(target);
+    }
+    conditions_.assign(static_cast<std::size_t>(g.numArcs()), std::numeric_limits<int>::max()); // never met
+    opens_.assign(V, {});
+    holds_back_.assign(V, {});
+    for (int a = 0; a < g.numArcs(); ++a) {
+        if (banned_[static_cast<std::size_t>(a)] || a == hg_.sourceArc() || a == hg_.sinkArc())
+            continue;
+        const auto &arc = g.arc(a);
+        conditions_[static_cast<std::size_t>(a)] = static_cast<int>(arc.tail.size());
+        for (int e : arc.head) {
+            for (int goal : goals_first_[static_cast<std::size_t>(e)]) {
+                ++conditions_[static_cast<std::size_t>(a)];
+                opens_[static_cast<std::size_t>(goal)].push_back(a);
+            }
+            for (int ci : constraints.onPost(e)) {
+                const auto &c = constraints.at(ci);
+                if (c.kind == TaskConstraint::Kind::Frontier && c.appliesTo(hg_.objectTail(a), a))
+                    holds_back_[static_cast<std::size_t>(c.pre)].emplace_back(ci, a);
             }
         }
-        if (!reached)
-            return true;
     }
+}
+
+bool TaskSearch::deadEnd() const {
+    const auto &g = hg_.graph();
+    std::vector<int> missing = conditions_; // arc -> conditions not met yet
+    std::vector<char> there(static_cast<std::size_t>(g.numVertices()), 0), gone = there;
+    std::vector<int> open, ready; // elements and arcs to follow up
+    // For isReturn: hands that held an object since it last rested, and the arcs back to them, which
+    // wait until it can rest at another move-out.
+    std::vector<char> recent(there.size(), 0), rested(static_cast<std::size_t>(hg_.numObjects()), 0);
+    std::vector<std::vector<int>> back(rested.size());
+    if (!allow_returns_)
+        for (int o = 0; o < hg_.numObjects(); ++o)
+            for (int te : sinceRest(o))
+                recent[static_cast<std::size_t>(schedule_.vertices[static_cast<std::size_t>(te)].element)] = 1;
+    const auto met = [&](int a) {
+        if (--missing[static_cast<std::size_t>(a)] == 0)
+            ready.push_back(a);
+    };
+    const auto appears = [&](int e) {
+        if (!there[static_cast<std::size_t>(e)]) {
+            there[static_cast<std::size_t>(e)] = 1;
+            open.push_back(e);
+        }
+    };
+    const auto holdsBack = [&](int e, int ci) {
+        return te_on_element_[static_cast<std::size_t>(e)] >= 0 && isPre(constraints_->at(ci), onFrontier(e));
+    };
+    for (int e = 0; e < g.numVertices(); ++e) {
+        if (te_on_element_[static_cast<std::size_t>(e)] < 0)
+            continue;
+        appears(e);
+        for (const auto &[ci, a] : holds_back_[static_cast<std::size_t>(e)])
+            missing[static_cast<std::size_t>(a)] += holdsBack(e, ci);
+    }
+    while (!open.empty() || !ready.empty()) {
+        if (!open.empty()) {
+            const auto e = static_cast<std::size_t>(open.back());
+            open.pop_back();
+            for (int a : g.outArcs(static_cast<int>(e)))
+                met(a);
+            for (int a : opens_[e])
+                met(a);
+            continue;
+        }
+        const int a = ready.back();
+        ready.pop_back();
+        const auto &arc = g.arc(a);
+        if (!allow_returns_ && arc.data.object >= 0) {
+            const auto o = static_cast<std::size_t>(arc.data.object);
+            const int head = hg_.objectHead(a);
+            if (g.vertex(head).kind == ElementKind::RobotObject) {
+                if (recent[static_cast<std::size_t>(head)] && !rested[o]) {
+                    back[o].push_back(a);
+                    continue;
+                }
+            } else if (recent[static_cast<std::size_t>(head)] || onFrontier(where_[o]).inHistory(head)) {
+                continue;
+            } else {
+                rested[o] = 1;
+                ready.insert(ready.end(), back[o].begin(), back[o].end());
+                back[o].clear();
+            }
+        }
+        for (int e : arc.tail) {
+            if (gone[static_cast<std::size_t>(e)])
+                continue;
+            gone[static_cast<std::size_t>(e)] = 1;
+            for (const auto &[ci, b] : holds_back_[static_cast<std::size_t>(e)])
+                if (holdsBack(e, ci))
+                    met(b);
+        }
+        for (int e : arc.head)
+            appears(e);
+    }
+    for (int o = 0; o < hg_.numObjects(); ++o)
+        if (!there[static_cast<std::size_t>(hg_.goalElement(o))])
+            return true;
     return false;
 }
 
@@ -446,19 +531,18 @@ std::optional<TaskSchedule> TaskSearch::query(const TaskConstraints &constraints
     perturbation_ = budget.perturbation;
     const bool has_ch = std::any_of(constraints.all().begin(), constraints.all().end(),
                                     [](const TaskConstraint &c) { return c.kind == TaskConstraint::Kind::History; });
-    if (routesCut(constraints)) {
-        stats_.seconds = elapsed();
-        return std::nullopt; // exhausted, proven without search
-    }
+    key_arms_ = std::any_of(constraints.all().begin(), constraints.all().end(),
+                            [](const TaskConstraint &c) { return c.from >= 0; });
+    banned_ = bannedArcs(constraints);
+    collectConditions(constraints);
     // Heuristic without the arcs C_T forbids outright (exact pruning).
-    const auto banned = bannedArcs(constraints);
-    if (std::find(banned.begin(), banned.end(), 1) != banned.end()) {
-        query_h_.emplace(hg_, banned);
+    if (std::find(banned_.begin(), banned_.end(), 1) != banned_.end()) {
+        query_h_.emplace(hg_, banned_);
         h_ptr_ = &*query_h_;
     } else {
         h_ptr_ = &base_h_;
     }
-    time_h_.emplace(hg_, banned, durations_.costScale(), durations_.stageTime());
+    time_h_.emplace(hg_, banned_, durations_.costScale(), durations_.stageTime());
     // Limited discrepancy search: at most d deviations from the greedy order,
     // d = 0..kMaxDiscrepancy, then complete depth-first search.
     constexpr int kMaxDiscrepancy = 4;
@@ -489,7 +573,11 @@ std::optional<TaskSchedule> TaskSearch::query(const TaskConstraints &constraints
         };
         if (auto done = finish())
             return done;
-        stack.push_back({candidates(constraints), 0, 0});
+        if (deadEnd()) { // at the start: H_T is exhausted, no search needed
+            stats_.seconds = elapsed();
+            return std::nullopt;
+        }
+        stack.push_back({candidates(constraints)});
 
         while (!stack.empty()) {
             if (stats_.expansions >= budget.max_expansions || elapsed() > budget.time_limit) {
@@ -505,7 +593,7 @@ std::optional<TaskSchedule> TaskSearch::query(const TaskConstraints &constraints
                     undo();
                 continue;
             }
-            const int used = choice.used + (choice.next > 0 ? 1 : 0);
+            const int used = choice.used + (choice.started ? 1 : 0);
             if (!unlimited && used > limit) {
                 stack.pop_back();
                 ++stats_.backtracks;
@@ -515,6 +603,13 @@ std::optional<TaskSchedule> TaskSearch::query(const TaskConstraints &constraints
             }
             fire(choice.candidates[choice.next++]);
             auto [it, fresh] = visited.try_emplace(frontier_key_, used);
+            if (fresh && deadEnd())
+                it->second = -1;
+            if (it->second < 0) { // a dead end is no choice, so what comes after it is no discrepancy
+                undo();
+                continue;
+            }
+            choice.started = true;
             if (!fresh) {
                 if (it->second <= used) {
                     undo();
@@ -525,7 +620,7 @@ std::optional<TaskSchedule> TaskSearch::query(const TaskConstraints &constraints
             ++stats_.expansions;
             if (auto done = finish())
                 return done;
-            stack.push_back({candidates(constraints), 0, used});
+            stack.push_back({.candidates = candidates(constraints), .used = used});
         }
     }
     stats_.seconds = elapsed();

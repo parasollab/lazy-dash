@@ -1,7 +1,8 @@
 """Ring scenes: N UR5e arms around a central pillar, each block bound for the opposite station.
 
 Options: `bays` puts a wall between neighbouring stations; `stack` K > 1 starts blocks in
-towers of K, rebuilt in order (stacked blocks use a 16 mm sphere and 2 mm padding).
+towers of K, rebuilt in order (stacked blocks use a 16 mm sphere and 2 mm padding). Towers are
+dealt to the stations in turn.
 """
 from __future__ import annotations
 
@@ -86,8 +87,7 @@ def make_ring(num_arms: int, num_blocks: int, seed: int = 0, joint_limits: str =
         x, y = radius + p[0], p[1]  # station frame: base at (radius, 0), x outward
         return [c * x - s * y, s * x + c * y, z]
 
-    starts_per = round_robin(num_blocks, num_arms)
-    towers_per = [math.ceil(k / stack) for k in starts_per]
+    towers_per = round_robin(math.ceil(num_blocks / stack), num_arms)
     capacity = len(_patch(STATION_X, START_Y))
     if max(towers_per) > capacity:
         raise ValueError(f"at most {capacity * stack * num_arms} blocks for {num_arms} arms")
@@ -116,13 +116,14 @@ def make_ring(num_arms: int, num_blocks: int, seed: int = 0, joint_limits: str =
                          radius + BAY_WALL_FROM, table)
     for i in range(num_arms):
         x, y, _ = world(i, (0.0, 0.0), 0.0)
-        scene.arms.append(Arm(f"ur5e_{i}", [x, y, BASE_Z], angles[i] + math.pi, joint_limits=joint_limits))
-    k = 0
+        # Arms face the pillar. In a ring of 4 it is too close for the start pose, so they face their blocks.
+        yaw = angles[i] + (0.0 if num_arms == 4 else math.pi)
+        scene.arms.append(Arm(f"ur5e_{i}", [x, y, BASE_Z], yaw, joint_limits=joint_limits))
+    k, left = 0, num_blocks
     block_radius = STACKED_RADIUS if stack > 1 else BLOCK_RADIUS
     for s in range(num_arms):
         g = (s + num_arms // 2) % num_arms
         yaw_s, yaw_g = angles[s] + math.pi, angles[g] + math.pi
-        left = starts_per[s]
         for p, q in zip(start_pts[s], goal_pts[s]):
             for level in range(min(stack, left)):  # bottom first, the same level at the goal
                 z = BLOCK_Z + level * BLOCK_SIZE

@@ -30,7 +30,7 @@ TEST_CASE("The result JSON has the viewer's robots, paths and obstacles, plus la
         result.object_paths.push_back(p);
     }
     result.task_plan = {"pick ...", "place ..."};
-    const auto doc = nlohmann::json::parse(resultJson(scene, result, "resources/ur5e_hande/ur5e_hande.urdf", 4));
+    const auto doc = nlohmann::json::parse(resultJson(scene, result, 4));
 
     REQUIRE(doc.at("robots").size() == scene.arms.size() + scene.objects.size());
     const auto &arm = doc.at("robots").at(0);
@@ -49,11 +49,11 @@ TEST_CASE("The result JSON has the viewer's robots, paths and obstacles, plus la
     CHECK(doc.at("lazydash").at("task_plan").size() == 2);
 }
 
-TEST_CASE("Without a URDF path, the result names each robot type's own") {
+TEST_CASE("The result names the URDF of each robot type") {
     for (const auto &[file, type, joints] :
-         {std::tuple{"paper/wall-2walls-4objects.json", "ur5e_hande", 6u}, {"extra/lab/lab-2containers.json", "gantry_hande", 3u}}) {
+         {std::tuple{"paper/wall-2walls-4objects.json", "ur5e_hande", 6u}, {"extra/lab/lab-inspection-2containers.json", "gantry_hande", 3u}}) {
         const auto scene = Scene::load((std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / file).string());
-        const auto doc = nlohmann::json::parse(resultJson(scene, LazyDashResult{}, ""));
+        const auto doc = nlohmann::json::parse(resultJson(scene, LazyDashResult{}));
         const auto &arm = doc.at("robots").at(0);
         CHECK(arm.at("robot_type") == type);
         CHECK(arm.at("joint_names").size() == joints);

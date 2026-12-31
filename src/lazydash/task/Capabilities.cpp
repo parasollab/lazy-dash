@@ -18,17 +18,40 @@ std::vector<long> poseKey(const Eigen::Isometry3d &T) {
     return key;
 }
 
+/// The collision spheres of `arm` that none of its joints moves: its base.
+std::vector<comotion::ObstacleSphere> fixedSpheres(const comotion::RobotModel &arm, const ArmSpec &spec) {
+    const auto spheresAt = [&](double t) {
+        std::vector<double> q;
+        for (std::size_t j = 0; j < spec.lower.size(); ++j)
+            q.push_back(spec.lower[j] + t * (spec.upper[j] - spec.lower[j]));
+        return arm.getCollisionSpheres(q);
+    };
+    const auto a = spheresAt(0.37), b = spheresAt(0.41), c = spheresAt(0.58);
+    std::vector<comotion::ObstacleSphere> out;
+    for (std::size_t i = 0; i < a.size(); ++i)
+        if ((a[i].center - b[i].center).norm() < 1e-9 && (a[i].center - c[i].center).norm() < 1e-9)
+            out.push_back({a[i].center, a[i].radius + arm.collisionPadding()});
+    return out;
+}
+
 } // namespace
 
 Capabilities::Capabilities(const Scene &scene,
                            std::vector<std::shared_ptr<comotion::RobotModel>> arms)
-    : scene_(scene), arms_(std::move(arms)),
-      checker_(comotion::CollisionChecker::Backend::Spheres) {
-    scene_.applyObstacles(checker_);
+    : scene_(scene), arms_(std::move(arms)) {
     for (std::size_t r = 0; r < arms_.size(); ++r) {
         ik_.emplace_back(arms_[r]);
         ik_.back().setJointLimits(scene_.arms[r].lower, scene_.arms[r].upper);
         grasp_sets_.push_back(scene_.graspSet(*arms_[r]));
+        auto &checker = checkers_.emplace_back(comotion::CollisionChecker::Backend::Spheres);
+        scene_.applyObstacles(checker);
+        auto obstacles = checker.obstacles();
+        for (std::size_t other = 0; other < arms_.size(); ++other)
+            if (other != r) {
+                const auto base = fixedSpheres(*arms_[other], scene_.arms[other]);
+                obstacles.insert(obstacles.end(), base.begin(), base.end());
+            }
+        checker.setObstacles(obstacles);
     }
     // The approach direction (tool z) seen from the object, per grasp.
     if (!grasp_sets_.empty()) {
@@ -59,7 +82,7 @@ Capabilities::holdConfigs(int robot, int grasp, const Eigen::Isometry3d &object_
     std::vector<std::vector<double>> valid;
     for (auto &q : ik_.at(r).solve(gs.eePose(static_cast<std::size_t>(grasp), object_pose, stage),
                                    gs.eeLink()))
-        if (checker_.isValidSingleFull(*arms_.at(r), q))
+        if (checkers_.at(r).isValidSingleFull(*arms_.at(r), q))
             valid.push_back(std::move(q));
     return valid;
 }

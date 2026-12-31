@@ -25,6 +25,8 @@ Eigen::Vector3d DurationModel::point(int arc) const {
                                            scene_.arms[static_cast<std::size_t>(t.robot2)].base.position);
         return mid + Eigen::Vector3d(0.0, 0.0, 0.5 * (p.handover_z_min + p.handover_z_max));
     }
+    if (t.type == TransitionType::StepAside)
+        return home(t.robot); // roughly
     if (t.location < 0)
         return Eigen::Vector3d::Zero();
     return hg_.locations()[static_cast<std::size_t>(t.location)].poses[static_cast<std::size_t>(t.pose)].translation();

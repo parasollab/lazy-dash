@@ -17,11 +17,19 @@ const trailFull = new THREE.Line(new THREE.BufferGeometry(),
 const trailPast = new THREE.Line(new THREE.BufferGeometry(), view.theme(new THREE.LineBasicMaterial({ depthTest: false }), "--accent"));
 for (const l of [trailFull, trailPast]) { l.renderOrder = 5; l.userData.nopick = true; l.visible = false; view.scene.add(l); }
 
-const LAYERS = [
+// Where the planning time goes: statistic, label, colour. DaSH's stages take the colours of their
+// counterparts.
+const LAZYDASH_TIMES = [
   ["task_query_time", "1 task query", "var(--layer-1)"],
   ["task_conflict_time", "2 task conflicts", "var(--layer-2)"],
   ["motion_query_time", "3 motion query", "var(--layer-3)"],
   ["conflict_resolution_time", "4 conflict resolution", "var(--layer-4)"],
+];
+const DASH_TIMES = [
+  ["query_time", "task query", "var(--layer-1)"],
+  ["expansion_time", "expansion", "var(--layer-2)"],
+  ["construction_time", "construction", "var(--layer-3)"],
+  ["conflict_resolution_time", "conflict resolution", "var(--layer-4)"],
 ];
 const opts = { model: "mesh", scenery: "boxes" };
 let R = null;            // the loaded result, prepared
@@ -140,8 +148,11 @@ async function buildScene(frame) {
   R.arms.forEach((a, i) => {
     a.model = makeArm(view, templates[robotType(a.raw.robot_type)], opts.model, a.raw.base_pose, `${a.raw.name} (r${i})`);
     a.model.userData.pick.ref.index = i;
-    a.grip = a.model.links[GRIPPER_LINK];
-    a.flange = a.model.links.flange;
+    const { [GRIPPER_LINK]: gripper, flange, tool_tip } = a.model.links;
+    a.grip = gripper ?? tool_tip;
+    // The link of the scene's grasps, and where the paper's grasps hold an object's centre.
+    a.hand = flange ?? tool_tip;
+    a.held = flange ? [0.15, 0, 0] : [0, 0, 0.03];
     content.add(a.model);
   });
   holdSegments();
@@ -160,7 +171,7 @@ function buildScenery() {
 }
 
 /* ---------- carried block orientation ----------
-   A held block keeps its pose relative to the Hand-e base link from the grasp. */
+   A held block keeps its pose relative to the Hand-e base link (or suction tool) from the grasp. */
 function poseArms(t) {
   for (const a of R.arms) {
     if (!a.model) continue;
@@ -277,7 +288,9 @@ function renderStats() {
   const s = R.stats, plan = R.doc.lazydash.task_plan || [];
   const steps = plan.filter(t => /^(pick|place|handover)\b/.test(t));
   const hand = steps.filter(t => t.startsWith("handover")).length;
-  const total = LAYERS.reduce((a, [k]) => a + (s[k] || 0), 0) || 1;
+  const planner = s.planner || "lazy-dash", dash = planner.endsWith("mm-dash");
+  const times = dash ? DASH_TIMES : LAZYDASH_TIMES;
+  const total = times.reduce((a, [k]) => a + (s[k] || 0), 0) || 1;
   const box = $("stats");
   box.innerHTML = "";
   box.append(
@@ -287,16 +300,29 @@ function renderStats() {
       tile("Makespan", fmt(R.makespan / R.res), "s"),
       tile("Planning", fmt(s.planning_time, 2), "s"),
       tile("Transitions", steps.length, `${hand} handovers`),
-      tile("Constraints", `${s.task_constraints ?? "-"}/${s.motion_constraints ?? "-"}`, "task/motion")),
-    h("div", {}, h("span", { class: "k" }, "Planning time by layer"),
-      h("div", { class: "lbar" }, ...LAYERS.map(([k, , c]) => h("span", { style: `flex:${(s[k] || 0) / total};background:${c}`, title: k }))),
-      h("div", { class: "lkey" }, ...LAYERS.map(([k, label, c]) => h("span", {}, h("span", {}, h("i", { style: `background:${c}` }), label), h("b", {}, `${fmt(s[k], 2)} s`))))),
+      planner === "smart" ? tile("Steps", s.steps, "synchronized")
+        : dash ? tile("Constraints", s.scheduling_constraints, "scheduling")
+        : tile("Constraints", `${s.task_constraints ?? "-"}/${s.motion_constraints ?? "-"}`, "task/motion")),
+  );
+  if (planner === "smart")
+    return box.append(h("div", {}, h("span", { class: "k" }, "SMART"),
+      h("div", { class: "lkey" },
+        row("First solution", `${fmt(s.first_solution_time, 2)} s`),
+        row("MAPF", `${fmt(s.mapf_time, 2)} s`),
+        row("Collision checks", `${fmt(s.check_time, 2)} s`),
+        row("Tree vertices, modes", `${s.tree_vertices}, ${s.modes}`))));
+  box.append(
+    h("div", {}, h("span", { class: "k" }, dash ? "Planning time" : "Planning time by layer"),
+      h("div", { class: "lbar" }, ...times.map(([k, , c]) => h("span", { style: `flex:${(s[k] || 0) / total};background:${c}`, title: k }))),
+      h("div", { class: "lkey" }, ...times.map(([k, label, c]) => h("span", {}, h("span", {}, h("i", { style: `background:${c}` }), label), h("b", {}, `${fmt(s[k], 2)} s`))))),
     h("div", {}, h("span", { class: "k" }, "Representations"),
       h("div", { class: "lkey" },
         row("H_T vertices, hyperarcs", `${s.ht_vertices ?? "-"}, ${s.ht_hyperarcs ?? "-"}`),
         row("H_M vertices, hyperarcs", `${s.hm_vertices ?? "-"}, ${s.hm_hyperarcs ?? "-"}`),
-        row("Iterations outer, inner", `${s.outer_iterations ?? "-"}, ${s.inner_iterations ?? "-"}`),
-        row("Conflicts h-h, h-v", `${s.hh_conflicts ?? "-"}, ${s.hv_conflicts ?? "-"}`),
+        ...(dash
+          ? [row("Rounds of construction", s.rounds), row("Task plans tried", s.task_plans), row("Conflicts", s.conflicts)]
+          : [row("Iterations outer, inner", `${s.outer_iterations ?? "-"}, ${s.inner_iterations ?? "-"}`),
+             row("Conflicts h-h, h-v", `${s.hh_conflicts ?? "-"}, ${s.hv_conflicts ?? "-"}`)]),
         row("Move-outs", s.move_outs ?? "-"))),
   );
 }
@@ -313,15 +339,15 @@ function select(a) {
 }
 function setTrail(a) {
   const arm = R?.arms[a];
-  trailFull.visible = trailPast.visible = !!arm?.flange;
-  if (!arm?.flange) return view.requestRender();
+  trailFull.visible = trailPast.visible = !!arm?.hand;
+  if (!arm?.hand) return view.requestRender();
   const n = Math.min(1500, Math.ceil(R.makespan / R.stride) + 1), pts = [];
   const tip = new THREE.Vector3();
   for (let k = 0; k < n; k++) {
     const t = R.makespan * k / (n - 1);
     setJoints(arm.model, arm.names, sample(arm.path, arm.times, t, arm.q));
     arm.model.updateMatrixWorld(true);
-    pts.push(arm.flange.localToWorld(tip.set(0.15, 0, 0)).clone()); // the grasped object's centre (the paper's grasps)
+    pts.push(arm.hand.localToWorld(tip.fromArray(arm.held)).clone());
   }
   for (const l of [trailFull, trailPast]) { l.geometry.dispose(); l.geometry = new THREE.BufferGeometry().setFromPoints(pts); }
   trailPast.userData.n = n;

@@ -136,6 +136,22 @@ void TimedSchedule::inheritDelays(const TimedSchedule &previous) {
     retime();
 }
 
+std::size_t TimedSchedule::sameUntil(const TimedSchedule &other) const {
+    if (segments_.size() != other.segments_.size())
+        return 0;
+    std::size_t t = std::max(makespan(), other.makespan()) + 1;
+    for (std::size_t i = 0; i < segments_.size(); ++i) {
+        const auto &a = segments_[i], &b = other.segments_[i];
+        bool same = a.start == b.start && a.seg.robot == b.seg.robot && a.seg.step == b.seg.step &&
+                    a.path.size() == b.path.size() && a.duration() == b.duration();
+        for (std::size_t k = 0; same && k < a.path.size(); ++k)
+            same = a.path[k] == b.path[k];
+        if (!same)
+            t = std::min({t, a.start, b.start});
+    }
+    return t;
+}
+
 void TimedSchedule::rebuildEvents() {
     for (auto &events : object_events_) {
         for (auto &e : events)
@@ -174,6 +190,16 @@ std::vector<double> TimedSchedule::robotConfigAt(int r, std::size_t t) const {
     return q;
 }
 
+const TimedSchedule::ObjectEvent *TimedSchedule::lastEvent(int o, std::size_t t) const {
+    const ObjectEvent *last = nullptr;
+    for (const auto &e : object_events_[static_cast<std::size_t>(o)]) {
+        if (e.time > t)
+            break;
+        last = &e;
+    }
+    return last;
+}
+
 TimedSchedule::ObjectState TimedSchedule::objectAt(int o, std::size_t t) const {
     ObjectState s = object_initial_[static_cast<std::size_t>(o)];
     for (const auto &e : object_events_[static_cast<std::size_t>(o)]) {
@@ -197,11 +223,11 @@ TimedSchedule::ObjectState TimedSchedule::objectAt(int o, std::size_t t) const {
 
 int TimedSchedule::heldGraspAt(int r, std::size_t t, int *object) const {
     for (int o = 0; o < numObjects(); ++o) {
-        const auto s = objectAt(o, t);
-        if (s.carried && s.robot == r) {
+        const auto *e = lastEvent(o, t);
+        if (e && e->carried && e->robot == r) {
             if (object)
                 *object = o;
-            return s.grasp;
+            return e->grasp;
         }
     }
     return -1;

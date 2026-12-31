@@ -40,6 +40,21 @@ LazyRoadmap &MotionLayer::roadmap(int robot, int grasp) {
     return *slot;
 }
 
+bool MotionLayer::connects(const TransitionAnchors &a) {
+    const auto at = [&](int robot, int grasp, const std::vector<double> &q) {
+        const auto it = roadmaps_.find({robot, grasp});
+        return it == roadmaps_.end() || it->second->connects(q);
+    };
+    switch (a.type) { // where each arm enters and where it leaves
+    case TransitionType::Pick:
+    case TransitionType::Place: return at(a.robot, -1, a.q_approach) && at(a.robot, a.grasp, a.q_approach);
+    case TransitionType::Handover:
+        return at(a.robot, a.grasp, a.q_grasp) && at(a.robot, -1, a.q_approach) && at(a.robot2, -1, a.q2_approach) &&
+               at(a.robot2, a.grasp2, a.q2_grasp);
+    default: return true;
+    }
+}
+
 void MotionLayer::setBudgetScale(double scale) {
     scale_ = scale;
     for (auto &[key, rm] : roadmaps_)
@@ -77,7 +92,7 @@ MotionLayer::Precedence MotionLayer::precedence(const TaskSchedule &st) {
 
 std::vector<comotion::ObstacleSphere>
 MotionLayer::regions(const TaskSchedule &st, const std::vector<int> &consumers, const Precedence &before,
-                     int te, int step, const MotionConstraints &cm, int *context) const {
+                     int te, int step, const MotionConstraints &cm, const MotionConstraint **active) const {
     std::vector<comotion::ObstacleSphere> out;
     const int element = st.vertices[static_cast<std::size_t>(te)].element;
     const int arc = st.steps[static_cast<std::size_t>(step)].arc;
@@ -89,7 +104,7 @@ MotionLayer::regions(const TaskSchedule &st, const std::vector<int> &consumers, 
         // order (S_T is one linearization; independent threads overlap in time).
         bool alive = false;
         for (std::size_t u = 0; u < st.vertices.size() && !alive; ++u) {
-            if (st.vertices[u].element != c.context)
+            if (st.vertices[u].element != c.context || (c.from >= 0 && st.vertices[u].arc != c.from))
                 continue;
             const int produced = st.vertices[u].producer, consumed = consumers[u];
             // Consumed before the move starts (also via TaskStep::after).
@@ -105,8 +120,8 @@ MotionLayer::regions(const TaskSchedule &st, const std::vector<int> &consumers, 
         if (!alive)
             continue;
         out.insert(out.end(), c.region.begin(), c.region.end());
-        if (context)
-            *context = c.context;
+        if (active)
+            *active = &c;
     }
     return out;
 }
@@ -167,7 +182,6 @@ MotionLayerResult MotionLayer::plan(const TaskSchedule &st, const TaskConflictRe
             return finish();
         }
         const auto &a = *anchors;
-        const int head = hg_.objectHead(step.arc);
 
         // Arms entering this transition, their H_TE vertex and start configuration.
         struct Role {
@@ -181,7 +195,7 @@ MotionLayerResult MotionLayer::plan(const TaskSchedule &st, const TaskConflictRe
                     return te;
             return -1;
         };
-        if (t.type == TransitionType::Pick)
+        if (t.type == TransitionType::Pick || t.type == TransitionType::StepAside)
             roles.push_back({t.robot, teOf(t.robot), -1, &a.q_approach});
         else if (t.type == TransitionType::Place)
             roles.push_back({t.robot, teOf(t.robot), t.grasp, &a.q_approach});
@@ -195,9 +209,8 @@ MotionLayerResult MotionLayer::plan(const TaskSchedule &st, const TaskConflictRe
         for (const auto &role : roles) {
             auto &q = config[static_cast<std::size_t>(role.robot)];
             if (!sameConfig(q, *role.start)) {
-                int context = -1;
-                const auto extra = regions(st, consumers, before, role.te, static_cast<int>(s), cm, &context);
-                LazyRoadmap::QueryStats qs;
+                const MotionConstraint *active = nullptr; // a C_M that applies here
+                const auto extra = regions(st, consumers, before, role.te, static_cast<int>(s), cm, &active);
                 ++result.stats.queries;
                 std::vector<long long> key{role.robot, role.grasp};
                 for (const std::vector<double> *v : {static_cast<const std::vector<double> *>(&q), role.start})
@@ -212,28 +225,24 @@ MotionLayerResult MotionLayer::plan(const TaskSchedule &st, const TaskConflictRe
                 if (auto hit = query_cache_.find(key); hit != query_cache_.end()) {
                     path = hit->second;
                 } else {
-                    path = roadmap(role.robot, role.grasp).query(q, *role.start, extra, &qs);
+                    path = roadmap(role.robot, role.grasp).query(q, *role.start, extra);
                     if (path)
                         query_cache_.emplace(key, *path);
                 }
-                result.stats.edges_checked += qs.edges_checked;
-                result.stats.mesh_rejections += qs.mesh_rejections;
-                result.stats.rrt += qs.rrt_used;
                 if (!path) {
                     const int element = st.vertices[static_cast<std::size_t>(role.te)].element;
-                    TaskConstraint own;
-                    own.kind = TaskConstraint::Kind::Frontier;
-                    own.pre = element;
-                    own.post = head;
+                    auto own = hg_.blockedBy(element, step.arc,
+                                             "layer3: no motion for " + hg_.describe(element) + " into " +
+                                                 hg_.describeArc(step.arc));
                     own.tentative = true;
-                    own.origin = "layer3: no motion for " + hg_.describe(element) + " into " +
-                                 hg_.describeArc(step.arc);
                     // A C_M context consumed by the transition itself (handover partner) cannot
                     // be ordered away, so it is a plain failure.
                     const auto &tail = hg_.graph().arc(step.arc).tail;
+                    const int context = active ? active->context : -1;
                     if (context >= 0 && std::find(tail.begin(), tail.end(), context) == tail.end()) {
                         TaskConstraint c = own;
                         c.pre = context; // tentative: the roadmap ran out of budget
+                        c.from = active->from;
                         c.origin = "layer3: move of " + hg_.describe(element) + " into " +
                                    hg_.describeArc(step.arc) + " blocked under C_M by " + hg_.describe(context);
                         result.log.push_back(c.origin);
@@ -254,7 +263,6 @@ MotionLayerResult MotionLayer::plan(const TaskSchedule &st, const TaskConflictRe
                 seg.kind = MotionSegment::Kind::Move;
                 seg.robot = role.robot;
                 seg.step = static_cast<int>(s);
-                seg.te = role.te;
                 seg.element = st.vertices[static_cast<std::size_t>(role.te)].element;
                 seg.holding_grasp = role.grasp;
                 seg.object = role.grasp >= 0 ? t.object : -1;
@@ -285,7 +293,6 @@ MotionLayerResult MotionLayer::plan(const TaskSchedule &st, const TaskConflictRe
             seg.robot = robot;
             seg.step = static_cast<int>(s);
             seg.stage = index;
-            seg.te = te;
             seg.element = st.vertices[static_cast<std::size_t>(te)].element;
             seg.holding_grasp = grasp;
             seg.object = t.object;
@@ -305,7 +312,7 @@ MotionLayerResult MotionLayer::plan(const TaskSchedule &st, const TaskConflictRe
             stage_ids.push_back(stage(t.robot, 0, teOf(t.robot), t.grasp, a.q_approach, a.q_grasp, -1, -1, -1));
             stage_ids.push_back(stage(t.robot, 1, headTe(t.robot), -1, a.q_grasp, a.q_approach, t.object, -1, t.grasp));
             config[static_cast<std::size_t>(t.robot)] = a.q_approach;
-        } else {
+        } else if (t.type == TransitionType::Handover) {
             stage_ids.push_back(stage(t.robot2, 0, teOf(t.robot2), -1, a.q2_approach, a.q2_grasp, -1, t.robot, t.grasp2));
             stage_ids.push_back(stage(t.robot, 1, headTe(t.robot), -1, a.q_grasp, a.q_approach, -1, t.robot2, t.grasp));
             config[static_cast<std::size_t>(t.robot)] = a.q_approach;

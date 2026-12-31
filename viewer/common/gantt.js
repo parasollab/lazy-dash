@@ -5,7 +5,7 @@ import { el, fmt, niceStep, showTip, hideTip, clamp } from "./util.js";
 
 /**
  * entries: [{robot, start, end, kind: "move"|"stage", action, object, holding, step}]
- * opts: {arms, makespan, onSeek(t), onSelectArm(a), labels}
+ * opts: {arms, makespan, onSeek(t), onSelectArm(a)}
  */
 export function createGantt(box, entries, opts) {
   const svg = el("svg", { class: "gantt", tabindex: 0, role: "img", "aria-label": "Arm timeline" }, box);
@@ -40,7 +40,7 @@ export function createGantt(box, entries, opts) {
       if (a === selected) el("rect", { x: 0, y: yRow(a) - gap / 2, width: W, height: rowH + gap, fill: "var(--surface-2)" }, svg);
       const t = el("text", { x: left - 6, y: yRow(a) + rowH / 2 + fs / 2.8, "text-anchor": "end", "font-size": fs,
         fill: a === selected ? "var(--ink)" : "var(--muted)", "font-weight": a === selected ? 600 : 400 }, svg);
-      t.textContent = (opts.labels?.[a]) ?? "r" + a;
+      t.textContent = "r" + a;
       t.style.cursor = "pointer";
       t.addEventListener("click", ev => { ev.stopPropagation(); opts.onSelectArm?.(a === selected ? -1 : a); });
     }
@@ -101,11 +101,12 @@ export function createGantt(box, entries, opts) {
     const tol = makespan / geom.plotW * 2;
     const hit = byRow[a].find(e => e.kind === "stage" && e.start - tol <= t && t <= e.end + tol) ||
                 byRow[a].find(e => e.start <= t && t <= e.end);
-    const name = opts.labels?.[a] ?? "r" + a;
-    if (!hit) return showTip(`${name} waiting\nt = ${fmt(t)} s`, ev.clientX, ev.clientY);
+    if (!hit) return showTip(`r${a} waiting\nt = ${fmt(t)} s`, ev.clientX, ev.clientY);
     const what = hit.kind === "stage" ? `${hit.action} o${hit.object} (${hit.holding ? "lift or place" : "approach or retreat"})`
+      : hit.object < 0 ? hit.action // step aside, move away or move
       : hit.holding ? `carrying o${hit.object} to ${hit.action}` : `moving to ${hit.action} o${hit.object}`;
-    showTip(`${name}, step ${hit.step}: ${what}\n${fmt(hit.start)} to ${fmt(hit.end)} s`, ev.clientX, ev.clientY);
+    const step = hit.step < 0 ? "" : `, step ${hit.step}`;
+    showTip(`r${a}${step}: ${what}\n${fmt(hit.start)} to ${fmt(hit.end)} s`, ev.clientX, ev.clientY);
   });
   svg.addEventListener("pointerleave", hideTip);
   svg.addEventListener("keydown", ev => {

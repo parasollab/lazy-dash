@@ -1,38 +1,56 @@
 #!/usr/bin/env bash
-# Build, test, and solve a benchmark suite. Linux build host only.
+# Repeat the experiments of a paper and compare with its results, or solve the extra benchmark.
+# Builds and tests first. Linux only. If it is stopped, it goes on where it was.
 #
-#   runner/run_eval.sh paper [OUT]   # the paper's benchmark (OUT defaults to results/paper)
-#   runner/run_eval.sh extra [OUT]   # the extra benchmark   (OUT defaults to results/extra)
-set -u
+#   runner/run_eval.sh paper [OUT]   # Lazy-DaSH (T-RO 2026): Sorting, Wall, Shelf-wall and Stocking
+#   runner/run_eval.sh extra [OUT]   # Lazy-DaSH on resources/scenes/extra
+#   runner/run_eval.sh dash [OUT]    # DaSH (Motes et al., T-RO 2023): Table I and Fig. 13, 10 instances per row
+#   runner/run_eval.sh smart [OUT]   # SMART (Shome and Bekris, WAFR 2020): Fig. 6 and the swap of Fig. 7
+#
+# OUT defaults to results/<suite>. It runs JOBS solves at a time (one per core). For timings:
+# CPUS=2,4,6 for one at a time on each of these cores, which nothing else should use.
+set -eu
 cd "$(dirname "$0")/.."
 SUITE=${1:-}
-case "$SUITE" in paper|extra) ;; *) echo "usage: runner/run_eval.sh paper|extra [OUT]" >&2; exit 2 ;; esac
+case "$SUITE" in paper|extra|dash|smart) ;; *) echo "usage: runner/run_eval.sh paper|extra|dash|smart [OUT]" >&2; exit 2 ;; esac
 OUT=${2:-results/$SUITE}
-JOBS=${JOBS:-$(nproc)}
 BUILD=${BUILD:-build}
-mkdir -p "$OUT"
-rm -f "$OUT/done"
-fail() { # STATUS MESSAGE LOG
-  echo "$1" > "$OUT/done"
-  { echo "run_eval.sh: $2, see $3. Its last lines:"; tail -n 15 "$3"; } >&2
-  exit 1
+if [ -n "${CPUS:-}" ]; then WHERE=(--cpus "$CPUS"); else WHERE=(--jobs "${JOBS:-$(nproc)}"); fi
+
+cmake --build "$BUILD" -j"$(nproc)"
+ctest --test-dir "$BUILD" -j"$(nproc)" --output-on-failure
+
+run() { # TRIALS SOLVER OPTIONS TIME_LIMIT SEEDS SCENES...
+  python3 runner/run_trials.py --out "$OUT/$1.jsonl" --solver "$BUILD/$2" --solver-args="$3" --time-limit "$4" \
+    --seeds "$5" --scenes "${@:6}" "${WHERE[@]}"
 }
-nice cmake --build "$BUILD" -j"$(nproc)" > "$OUT/build.log" 2>&1 || fail BUILD-FAILED "the build failed" "$OUT/build.log"
-"./$BUILD/tests/lazydash_tests" > "$OUT/tests.txt" 2>&1 || fail TESTS-FAILED "a test failed" "$OUT/tests.txt"
-run() { python3 runner/run_trials.py --scenes "$@" --jobs "$JOBS" --time-limit 1800 --solver "$BUILD/lazydash_solve" \
-          --out "$OUT/trials.jsonl"; }
 case "$SUITE" in
 paper)
   P=resources/scenes/paper
-  run $P/shelf-wall-*.json $P/stocking-*.json --seeds 1-10
-  run $(for n in 4 9 16; do for k in 4 16 40; do echo $P/sorting-${n}robots-${k}objects.json; done; done
-        for w in 2 4 6; do for k in 4 16 40; do echo $P/wall-${w}walls-${k}objects.json; done; done) --seeds 1-50
-  python3 runner/compare_paper.py "$OUT/trials.jsonl" --out "$OUT/comparison" > "$OUT/comparison.txt" 2>&1
+  run trials lazydash_solve "" 1800 1-10 $P/shelf-wall-*.json $P/stocking-*.json
+  run trials lazydash_solve "" 1800 1-50 $P/sorting-{4,9,16}robots-{4,16,40}objects.json $P/wall-{2,4,6}walls-{4,16,40}objects.json
+  python3 runner/compare_lazydash_paper.py "$OUT/trials.jsonl" --out "$OUT"
   python3 runner/aggregate_results.py lazydash="$OUT/trials.jsonl" --out "$OUT/results.json"
   ;;
 extra)
-  run resources/scenes/extra/*/*.json --seeds 1-10
+  run trials lazydash_solve "" 1800 1-10 resources/scenes/extra/*/*.json
+  python3 runner/summarize.py "$OUT/trials.jsonl" | tee "$OUT/summary.md"
+  ;;
+dash) # with the paper's durations, so that costs compare; more than 10^4 s counts as a failure there
+  S=$OUT/scenes
+  PYTHONPATH=python python3 -m lazydash.scenarios dash "$S"
+  run mm dash_solve --paper-durations 10000 1 "$S"/shelving-*-[24]objects-*.json \
+    "$S"/sorting-2robots-*-[246]objects-*.json "$S"/sorting-4robots-*-4objects-*.json # sizes with MM-DaSH in the paper
+  run greedy dash_solve "--paper-durations --greedy" 10000 1 "$S"/*.json
+  python3 runner/compare_dash_paper.py "$OUT/mm.jsonl" "$OUT/greedy.jsonl" --out "$OUT"
+  ;;
+smart) # improving each solution for 30 s, as in the paper
+  S=$OUT/scenes
+  PYTHONPATH=python python3 -m lazydash.scenarios smart "$S"
+  for guidance in smart sequential greedy; do
+    run $guidance smart_solve "--improve --guidance $guidance" 30 1 "$S"/*-*.json
+  done
+  run smart smart_solve --improve 30 1-20 "$S/swap.json"
+  python3 runner/compare_smart_paper.py "$OUT"/{smart,sequential,greedy}.jsonl --out "$OUT"
   ;;
 esac
-python3 runner/summarize.py "$OUT/trials.jsonl" > "$OUT/summary.md"
-echo EVAL-DONE > "$OUT/done"

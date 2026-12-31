@@ -26,14 +26,15 @@ export function domain(values, log, fixed) {
  * o: {log, y: [lo, hi], x: [lo, hi], height, unit, digits, xLabel, direct, aria, context}
  */
 export function linePlot(box, series, o) {
-  const W = Math.max(200, box.clientWidth), H = o.height || 180;
-  const L = 40, R = o.direct ? 64 : o.xLabel ? 44 : 10, T = 8, B = 22;
+  const pad = getComputedStyle(box); // clientWidth has it in it
+  const W = Math.max(200, box.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight)), H = o.height || 180;
+  const L = 40, R = o.direct ? 64 : o.xLabel ? 50 : 10, T = 8, B = 22;
   const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria || "" }, box);
   svg.style.display = "block";
   const [x0, x1] = o.x, [y0, y1] = o.y;
   const tx = v => L + (W - L - R) * ((v - x0) / (x1 - x0 || 1));
   const ty = o.log
-    ? v => T + (H - T - B) * (1 - (Math.log10(v) - Math.log10(y0)) / (Math.log10(y1) - Math.log10(y0)))
+    ? v => T + (H - T - B) * (1 - (Math.log10(Math.max(v, y0)) - Math.log10(y0)) / (Math.log10(y1) - Math.log10(y0)))
     : v => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
   const ax = el("g", { class: "axis" }, svg), grid = el("g", { class: "grid" }, svg);
   const yt = [];
@@ -95,7 +96,7 @@ export function linePlot(box, series, o) {
     const { p, s } = best, d = o.digits ?? 1, u = o.unit || "";
     const iqr = p.lo != null && p.n > 1 ? `\nIQR ${fmt(p.lo, d)} to ${fmt(p.hi, d)}${u}` : "";
     const runs = p.n != null ? `\n${p.n} runs` + (p.runs != null && p.runs !== p.n ? ` (of ${p.runs})` : "") : "";
-    showTip(`${s.label}${s.part ? `, ${s.part}` : ""}\n${o.context || ""}${p.x} blocks: ${fmt(p.y, d)}${u}${iqr}${runs}`,
+    showTip(`${s.label}${s.part ? `, ${s.part}` : ""}\n${o.context || ""}${p.x} objects: ${fmt(p.y, d)}${u}${iqr}${runs}`,
       ev.clientX, ev.clientY);
   });
   svg.addEventListener("pointerleave", () => { ring.setAttribute("visibility", "hidden"); hideTip(); });

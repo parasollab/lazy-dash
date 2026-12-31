@@ -46,11 +46,15 @@ double LazyRoadmap::distance(const Config &a, const Config &b) {
 
 bool LazyRoadmap::sphereMotionValid(const Config &a, const Config &b,
                                     const comotion::CollisionChecker &checker) const {
-    double span = 0.0;
-    for (std::size_t i = 0; i < a.size(); ++i)
-        span = std::max(span, std::abs(b[i] - a[i]));
-    const int checks = std::max(1, static_cast<int>(std::ceil(span / params_.edge_step)));
-    return checker.isMotionValid(*model_, a, b, checks);
+    return checker.isMotionValid(*model_, a, b, MeshVerifier::checksFor(a, b, params_.edge_step));
+}
+
+comotion::CollisionChecker LazyRoadmap::withExtra(const std::vector<comotion::ObstacleSphere> &extra) const {
+    comotion::CollisionChecker checker(scene_checker_);
+    auto obstacles = scene_checker_.obstacles();
+    obstacles.insert(obstacles.end(), extra.begin(), extra.end());
+    checker.setObstacles(obstacles);
+    return checker;
 }
 
 bool LazyRoadmap::configValid(const Config &q,
@@ -58,26 +62,7 @@ bool LazyRoadmap::configValid(const Config &q,
     if (!scene_checker_.isValidSingleFull(*model_, q) ||
         !mesh_.checker().isValidSingleFull(*mesh_model_, q))
         return false;
-    if (extra.empty())
-        return true;
-    comotion::CollisionChecker with_extra(scene_checker_);
-    auto obstacles = scene_checker_.obstacles();
-    obstacles.insert(obstacles.end(), extra.begin(), extra.end());
-    with_extra.setObstacles(obstacles);
-    return with_extra.isValidSingle(*model_, q);
-}
-
-bool LazyRoadmap::motionValid(const Config &a, const Config &b,
-                              const std::vector<comotion::ObstacleSphere> &extra) const {
-    if (!sphereMotionValid(a, b, scene_checker_) || !mesh_.pathValid(*mesh_model_, {a, b}))
-        return false;
-    if (extra.empty())
-        return true;
-    comotion::CollisionChecker with_extra(scene_checker_);
-    auto obstacles = scene_checker_.obstacles();
-    obstacles.insert(obstacles.end(), extra.begin(), extra.end());
-    with_extra.setObstacles(obstacles);
-    return sphereMotionValid(a, b, with_extra);
+    return extra.empty() || withExtra(extra).isValidSingle(*model_, q);
 }
 
 comotion::Path LazyRoadmap::shortcut(const std::vector<int> &vertex_path,
@@ -159,11 +144,12 @@ int LazyRoadmap::addVertex(const Config &q) {
     std::vector<std::pair<double, int>> near;
     for (std::size_t v = 0; v < vertices_.size(); ++v)
         near.emplace_back(distance(vertices_[v], q), static_cast<int>(v));
-    std::sort(near.begin(), near.end());
+    const auto nearest = near.begin() + std::min<std::ptrdiff_t>(params_.k, std::ssize(near));
+    std::partial_sort(near.begin(), nearest, near.end());
     vertices_.push_back(q);
     adjacency_.emplace_back();
-    for (std::size_t i = 0; i < near.size() && i < static_cast<std::size_t>(params_.k); ++i)
-        addEdge(id, near[i].second, Status::Unknown);
+    for (auto it = near.begin(); it != nearest; ++it)
+        addEdge(id, it->second, Status::Unknown);
     return id;
 }
 
@@ -231,15 +217,10 @@ std::optional<comotion::Path> LazyRoadmap::rrt(const Config &from, const Config 
 
 std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Config &to,
                                                  const std::vector<comotion::ObstacleSphere> &extra,
-                                                 QueryStats *stats) {
+                                                 bool repair) {
     const auto t0 = Clock::now();
-    QueryStats local;
-    QueryStats &st = stats ? *stats : local;
-    st = {};
-    if (!configValid(from, extra) || !configValid(to, extra)) {
-        st.seconds = seconds(t0);
+    if (!configValid(from, extra) || !configValid(to, extra))
         return std::nullopt;
-    }
     int s = findVertex(from), g = findVertex(to);
     if (s < 0)
         s = addVertex(from);
@@ -247,12 +228,8 @@ std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Confi
         g = addVertex(to);
 
     std::optional<comotion::CollisionChecker> with_extra;
-    if (!extra.empty()) {
-        with_extra.emplace(scene_checker_);
-        auto obstacles = scene_checker_.obstacles();
-        obstacles.insert(obstacles.end(), extra.begin(), extra.end());
-        with_extra->setObstacles(obstacles);
-    }
+    if (!extra.empty())
+        with_extra.emplace(withExtra(extra));
     std::vector<char> blocked; // edges failing only against `extra`, this query
     std::vector<Config> trouble; // midpoints of edges invalidated in this query
     std::vector<char> extra_checked;
@@ -272,10 +249,8 @@ std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Confi
                 auto &edge = edges_[static_cast<std::size_t>(e)];
                 const auto &qa = vertices_[static_cast<std::size_t>(edge.a)];
                 const auto &qb = vertices_[static_cast<std::size_t>(edge.b)];
-                if (edge.status == Status::Unknown) {
-                    ++st.edges_checked;
+                if (edge.status == Status::Unknown)
                     edge.status = sphereMotionValid(qa, qb, scene_checker_) ? Status::Valid : Status::Invalid;
-                }
                 if (edge.status == Status::Valid && with_extra && !extra_checked[static_cast<std::size_t>(e)]) {
                     extra_checked[static_cast<std::size_t>(e)] = 1;
                     if (!sphereMotionValid(qa, qb, *with_extra))
@@ -297,16 +272,16 @@ std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Confi
                 path.push_back(vertices_[static_cast<std::size_t>(v)]);
             const int bad = mesh_.firstInvalidSegment(*mesh_model_, path);
             if (bad >= 0) {
-                ++st.mesh_rejections;
                 edges_[static_cast<std::size_t>(edgeBetween((*vertex_path)[static_cast<std::size_t>(bad)],
                                                             (*vertex_path)[static_cast<std::size_t>(bad) + 1]))]
                     .status = Status::Invalid;
                 continue;
             }
-            st.seconds = seconds(t0);
             return shortcut(*vertex_path, with_extra ? &*with_extra : nullptr);
         }
         // No candidate path: climb the ladder.
+        if (!repair)
+            break;
         if (round < rounds) {
             ++round;
             Config q;
@@ -319,21 +294,16 @@ std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Confi
                 }
             for (int i = 0; i < params_.local_samples; ++i) {
                 const auto &around = trouble[std::uniform_int_distribution<std::size_t>(0, trouble.size() - 1)(rng_)];
-                if (sampleValid(q, &around, params_.local_sigma)) {
+                if (sampleValid(q, &around, params_.local_sigma))
                     addVertex(q);
-                    ++st.local_samples;
-                }
             }
             for (int i = 0; i < params_.global_samples; ++i)
-                if (sampleValid(q, nullptr, 0.0)) {
+                if (sampleValid(q, nullptr, 0.0))
                     addVertex(q);
-                    ++st.global_samples;
-                }
             continue;
         }
         if (!rrt_tried) {
             rrt_tried = true;
-            st.rrt_used = true;
             if (auto path = rrt(from, to, extra)) {
                 std::vector<int> ids{s};
                 for (std::size_t i = 1; i < path->size(); ++i) {
@@ -346,15 +316,27 @@ std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Confi
                     addEdge(ids.back(), v, Status::Valid);
                     ids.push_back(v);
                 }
-                st.seconds = seconds(t0);
                 return shortcut(ids, with_extra ? &*with_extra : nullptr);
             }
             continue;
         }
         break;
     }
-    st.seconds = seconds(t0);
+    if (repair && extra.empty())
+        stuck_ = s;
     return std::nullopt;
+}
+
+bool LazyRoadmap::connects(const Config &q) {
+    if (stuck_ < 0)
+        return true;
+    const Config from = vertices_[static_cast<std::size_t>(stuck_)];
+    return query(from, q, {}, false).has_value();
+}
+
+int LazyRoadmap::numChecked() const {
+    return static_cast<int>(
+        std::count_if(edges_.begin(), edges_.end(), [](const Edge &e) { return e.status != Status::Unknown; }));
 }
 
 } // namespace lazydash

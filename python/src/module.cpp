@@ -62,7 +62,6 @@ NB_MODULE(_core, m) {
             return LazyDash(scene, params).solve();
         },
         nb::arg("scene"), nb::arg("params") = LazyDashParams{});
-    m.def("result_json", &resultJson, nb::arg("scene"), nb::arg("result"),
-          nb::arg("urdf_path") = "", nb::arg("stride") = 1,
+    m.def("result_json", &resultJson, nb::arg("scene"), nb::arg("result"), nb::arg("stride") = 1,
           "CoMotion viewer result JSON of a run.");
 }

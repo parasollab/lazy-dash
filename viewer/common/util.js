@@ -140,7 +140,7 @@ export function setQuery(name, value) {
   try { history.replaceState(null, "", u); } catch (e) { /* sandboxed */ }
 }
 
-/** A <select> of launcher-listed files; `onPick(path)` on change. */
+/** A <select> of launcher-listed files; `onPick(path)` on change. Returns the files. */
 export async function fileSelect(select, dir, filter, onPick, current) {
   const files = (await listFiles(dir)).filter(f => filter(f.path));
   select.hidden = !files.length;

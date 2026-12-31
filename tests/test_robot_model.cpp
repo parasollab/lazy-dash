@@ -10,9 +10,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstdlib>
-#include <map>
 #include <random>
+#include <string>
+#include <vector>
 
 using comotion::CollisionChecker;
 using Catch::Matchers::WithinAbs;
@@ -78,14 +78,14 @@ TEST_CASE("UR5e model has 6 prefixed arm joints and is not mistaken for CoMotion
 TEST_CASE("UR5e forward kinematics matches the DH zero pose and the base transform") {
     const auto at_origin = lazydash::makeUr5e({});
     const auto zero = std::vector<double>(6, 0.0);
-    const Eigen::Vector3d p0 = linkPosition(*at_origin, zero, lazydash::kUr5eToolLink);
+    const Eigen::Vector3d p0 = linkPosition(*at_origin, zero, "tool0");
     CHECK_THAT(p0.x(), WithinAbs(0.8172, 1e-4));
     CHECK_THAT(p0.y(), WithinAbs(0.2329, 1e-4));
     CHECK_THAT(p0.z(), WithinAbs(0.0628, 1e-4));
 
     // A relay base: (-1.4, -0.7, 0.705), yaw pi.
     const auto placed = lazydash::makeUr5e({Eigen::Vector3d(-1.4, -0.7, 0.705), M_PI});
-    const Eigen::Vector3d p1 = linkPosition(*placed, zero, lazydash::kUr5eToolLink);
+    const Eigen::Vector3d p1 = linkPosition(*placed, zero, "tool0");
     CHECK_THAT(p1.x(), WithinAbs(-1.4 - 0.8172, 1e-4));
     CHECK_THAT(p1.y(), WithinAbs(-0.7 - 0.2329, 1e-4));
     CHECK_THAT(p1.z(), WithinAbs(0.705 + 0.0628, 1e-4));
@@ -149,107 +149,10 @@ TEST_CASE("Collision checking throughput", "[benchmark]") {
     }
 }
 
-/// Score sphere models against the mesh model. Candidates come from
-/// LAZYDASH_SPHERE_URDFS (':'-separated URDF paths), default the shipped one.
-TEST_CASE("Sphere models versus meshes", "[.experimental]") {
-    std::vector<std::string> candidates;
-    if (const char *env = std::getenv("LAZYDASH_SPHERE_URDFS")) {
-        std::string list(env);
-        for (std::size_t begin = 0, end; begin <= list.size(); begin = end + 1) {
-            end = std::min(list.find(':', begin), list.size());
-            if (end > begin)
-                candidates.push_back(list.substr(begin, end - begin));
-        }
-    } else {
-        candidates.push_back(lazydash::Ur5eResources::defaults().spherized_urdf);
-    }
-    const auto meshes = lazydash::makeUr5e({}, lazydash::Ur5eGeometry::Meshes);
-    CollisionChecker fcl_cc(kFcl);
-    std::mt19937 clutter_rng(7);
-    addClutter(fcl_cc, clutter_rng);
-
-    // Tool-down poses around home: pan and wrist_3 vary.
-    std::vector<std::vector<double>> tool_down;
-    for (double pan = -M_PI; pan < M_PI; pan += M_PI / 4)
-        for (double w3 = -M_PI; w3 < M_PI; w3 += M_PI / 2) {
-            auto q = kHome;
-            q[0] = pan;
-            q[5] = w3;
-            tool_down.push_back(q);
-        }
-
-    const int n = 10000;
-    std::mt19937 config_rng(11);
-    std::vector<std::vector<double>> configs;
-    std::vector<char> mesh_valid;
-    for (int i = 0; i < n; ++i) {
-        configs.push_back(randomConfig(*meshes, config_rng));
-        mesh_valid.push_back(fcl_cc.isValidSingleFull(*meshes, configs.back()));
-    }
-
-    for (const auto &urdf : candidates) {
-        auto resources = lazydash::Ur5eResources::defaults();
-        resources.spherized_urdf = urdf;
-        const auto spheres = lazydash::makeUr5e({}, lazydash::Ur5eGeometry::Spheres, resources);
-        std::size_t count = 0;
-        for (const auto &s : spheres->getCollisionSpheres(kHome))
-            count += s.radius > 0.0;
-        CollisionChecker sphere_cc(CollisionChecker::Backend::Spheres);
-        std::mt19937 rng(7);
-        addClutter(sphere_cc, rng);
-
-        // Deepest sphere overlap per colliding link pair at home.
-        std::map<std::string, double> home_pairs;
-        const auto hs = spheres->getCollisionSpheres(kHome);
-        for (std::size_t i = 0; i < hs.size(); ++i)
-            for (std::size_t j = i + 1; j < hs.size(); ++j) {
-                const auto &a = spheres->links()[static_cast<std::size_t>(hs[i].link_index)];
-                const auto &b = spheres->links()[static_cast<std::size_t>(hs[j].link_index)];
-                const double depth =
-                    hs[i].radius + hs[j].radius - (hs[i].center - hs[j].center).norm();
-                if (hs[i].link_index != hs[j].link_index &&
-                    !spheres->isSelfCollisionDisabled(a.name, b.name) && depth > 0.0) {
-                    auto &d = home_pairs[a.name + "|" + b.name];
-                    d = std::max(d, depth);
-                }
-            }
-        std::string pairs;
-        for (const auto &[p, d] : home_pairs)
-            pairs += " " + p + "(" + std::to_string(d * 1000).substr(0, 4) + "mm)";
-        WARN("home self-collision pairs:" << pairs);
-
-        int tool_down_ok = 0;
-        for (const auto &q : tool_down)
-            tool_down_ok += sphere_cc.isSelfCollisionFree(*spheres, q);
-        int both_valid = 0, conservative = 0, missed = 0, self_only = 0;
-        const auto t0 = std::chrono::steady_clock::now();
-        for (int i = 0; i < n; ++i) {
-            const bool s = sphere_cc.isValidSingleFull(*spheres, configs[i]);
-            both_valid += s && mesh_valid[i];
-            conservative += !s && mesh_valid[i];
-            missed += s && !mesh_valid[i];
-        }
-        const double secs =
-            std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        for (int i = 0; i < n; ++i)
-            self_only += mesh_valid[i] && !sphere_cc.isSelfCollisionFree(*spheres, configs[i]);
-        const int valid = both_valid + conservative;
-        WARN(urdf << "\n  spheres " << count << ", home self-free "
-             << sphere_cc.isSelfCollisionFree(*spheres, kHome) << ", tool-down self-free "
-             << tool_down_ok << "/" << tool_down.size() << "\n  mesh-valid " << valid << "/" << n
-             << ": sphere-valid " << both_valid << " (" << 100.0 * both_valid / std::max(valid, 1)
-             << "%), rejected " << conservative << " (self " << self_only << ")"
-             << "\n  missed (mesh-invalid, sphere-valid) " << missed << "/" << n - valid
-             << "\n  " << n / secs << " full checks/s");
-    }
-}
-
-
 TEST_CASE("A formation's object collides with the world but not with its own gripper") {
     const auto arm = lazydash::makeUr5e({});
-    const lazydash::Formation formation(arm, makeBlock(), fingerGrasp());
+    const lazydash::Formation formation(arm, *makeBlock(), fingerGrasp());
     const auto &holding = *formation.model();
-    CHECK(holding.numFollowerSpheres() == 1);
     CHECK(holding.numJoints() == arm->numJoints());
 
     CollisionChecker cc(kSpheres);
@@ -264,34 +167,32 @@ TEST_CASE("A formation's object collides with the world but not with its own gri
 
 TEST_CASE("The formation constraint fixes the follower to the leader's end effector") {
     const auto arm = lazydash::makeUr5e({Eigen::Vector3d(-1.4, -0.7, 0.705), M_PI});
-    const auto block = makeBlock();
-    // A pick: the block rests at the gripper's grasp point in the home pose.
-    Eigen::Isometry3d resting = Eigen::Isometry3d::Identity();
-    resting.translation() = lazydash::Formation(arm, block, fingerGrasp())
-                                .followerPose(kHome)
-                                .translation();
-    auto grasp = fingerGrasp();
-    grasp.ee_T_object =
-        lazydash::Formation::graspTransform(*arm, grasp.ee_link, kHome, resting);
-    const lazydash::Formation formation(arm, block, grasp);
-    CHECK(formation.followerPose(kHome).isApprox(resting, 1e-9));
-
-    // Carrying: the follower path is FK of the leader at every timestep.
-    comotion::Path carry{kHome, {M_PI / 2, -M_PI / 2, M_PI / 2, M_PI / 2, M_PI / 2, 0.0}};
-    carry.computeTimestepsFromDistance(64, 1.0);
-    const auto follower = formation.followerPath(carry);
-    REQUIRE(follower.size() == carry.arrival_timestep() + 1);
-    for (std::size_t t = 0; t < follower.size(); t += 7) {
-        const auto expected = formation.followerConfig(carry.config_at_timestep(t));
-        for (int k = 0; k < 3; ++k)
-            CHECK_THAT(follower[t][k], WithinAbs(expected[k], 1e-12));
+    const auto grasp = fingerGrasp();
+    const lazydash::Formation formation(arm, *makeBlock(), grasp);
+    const auto &holding = *formation.model();
+    std::mt19937 rng(3);
+    for (int i = 0; i < 50; ++i) {
+        const auto q = randomConfig(*arm, rng);
+        const auto pose = formation.followerPose(q);
+        CHECK_THAT((pose.translation() - linkPosition(*arm, q, grasp.ee_link)).norm(),
+                   WithinAbs(grasp.ee_T_object.translation().norm(), 1e-9));
+        const auto at = formation.followerConfig(q);
+        CHECK(pose.translation().isApprox(Eigen::Vector3d(at[0], at[1], at[2])));
+        // The model carries the block's sphere there.
+        int spheres = 0;
+        for (const auto &s : holding.getCollisionSpheres(q))
+            if (s.link_index == holding.linkIndex(lazydash::kHeldObjectLink)) {
+                ++spheres;
+                CHECK((s.center - pose.translation()).norm() < 1e-9);
+            }
+        CHECK(spheres == 1);
     }
 }
 
 TEST_CASE("Objects are robots: a carried object hitting a resting one is an inter-robot conflict") {
     const auto arm = lazydash::makeUr5e({});
     const auto carried = makeBlock(), resting = makeBlock();
-    const lazydash::Formation formation(arm, carried, fingerGrasp());
+    const lazydash::Formation formation(arm, *carried, fingerGrasp());
 
     // Fingertip reach along the gripper axis, from the sphere model.
     const auto &gripper = arm->links()[static_cast<std::size_t>(

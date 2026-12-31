@@ -17,7 +17,7 @@ namespace lazydash {
 /// A manipulator of the scene.
 struct ArmSpec {
     std::string name;
-    std::string type; // "ur5e_hande" or "gantry_hande"
+    std::string type; // "ur5e_hande", "gantry_hande" or "iiwa14_suction"
     BasePose base;
     std::vector<double> start;
     std::vector<double> lower, upper; // joint limits used for planning and IK
@@ -44,8 +44,9 @@ struct TaskParams {
     double planning_padding = 0.01;
 };
 
-/// Where move-out poses are sampled: positions in [min, max] (equal z: a surface),
-/// upright, yaw in [yaw_min, yaw_max], for one `object` or any (-1).
+/// Where move-out poses are sampled first: positions in [min, max] (equal z: a surface),
+/// upright, yaw in [yaw_min, yaw_max], for one `object` or any (-1). Without a region, or
+/// once they are full, any static surface in reach of the arms is used.
 struct PlacementRegion {
     Eigen::Vector3d min = Eigen::Vector3d::Zero(), max = Eigen::Vector3d::Zero();
     double yaw_min = 0.0, yaw_max = 0.0;
@@ -75,10 +76,14 @@ struct Scene {
     makeArms(Ur5eGeometry geometry = Ur5eGeometry::Spheres) const;
     /// Object `i` as a CoMotion robot (passive, positional).
     std::shared_ptr<comotion::RobotModel> makeObject(std::size_t i) const;
-    /// The grasp set for `arm` (the Hand-e carries objects on its base link).
+    /// The grasp set for `arm` (the Hand-e carries objects on its base link, the suction
+    /// tool at its tip).
     GraspSet graspSet(const comotion::RobotModel &arm) const;
     /// Install the static obstacles in a collision checker.
     void applyObstacles(comotion::CollisionChecker &checker) const;
+    /// Height of the highest static surface at or below `p` on its vertical line (-inf: none);
+    /// inside an obstacle, `p`'s own height.
+    double surfaceBelow(const Eigen::Vector3d &p) const;
 };
 
 /// URDF-style rpy (R = Rz(yaw) Ry(pitch) Rx(roll)) plus position.

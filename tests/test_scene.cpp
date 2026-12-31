@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 
@@ -18,9 +19,8 @@ const std::filesystem::path kScenes = std::filesystem::path(LAZYDASH_RESOURCE_DI
 
 std::vector<std::filesystem::path> sceneFiles() {
     std::vector<std::filesystem::path> files;
-    for (const auto &dir : {std::filesystem::path(LAZYDASH_TEST_SCENES), kScenes / "paper", kScenes / "extra" / "ring",
-                            kScenes / "extra" / "workcell", kScenes / "extra" / "lab"})
-        for (const auto &e : std::filesystem::directory_iterator(dir))
+    for (const auto &dir : {std::filesystem::path(LAZYDASH_TEST_SCENES), kScenes / "paper", kScenes / "extra"})
+        for (const auto &e : std::filesystem::recursive_directory_iterator(dir))
             if (e.path().extension() == ".json")
                 files.push_back(e.path());
     return files;
@@ -70,9 +70,9 @@ TEST_CASE("Every shipped scene loads and its start state is collision free") {
         const auto scene = lazydash::Scene::load(file.string());
         REQUIRE_FALSE(scene.arms.empty());
         REQUIRE_FALSE(scene.objects.empty());
-        // Two grasps; the Shelf-wall scenes add their quarter turns, the Lab scenes the inspection tool.
+        // Two grasps; the Shelf-wall scenes add their quarter turns, the Lab inspection scenes the tool.
         const auto name = file.filename().string();
-        const bool four = name.find("shelf-wall") != std::string::npos || name.starts_with("lab-");
+        const bool four = name.find("shelf-wall") != std::string::npos || name.starts_with("lab-inspection-");
         REQUIRE(scene.grasps.size() == (four ? 4u : 2u));
 
         CollisionChecker cc(CollisionChecker::Backend::Spheres);
@@ -87,6 +87,11 @@ TEST_CASE("Every shipped scene loads and its start state is collision free") {
                 CHECK(inside(scene, goal.translation()));
                 CHECK((goal.translation() - scene.objects[o].goals[0].translation()).norm() < 1e-9);
             }
+        }
+        for (const auto &region : scene.placement_regions) { // an object can lie in the middle of it
+            const auto object = scene.makeObject(static_cast<std::size_t>(std::max(region.object, 0)));
+            const Eigen::Vector3d middle = (region.min + region.max) / 2;
+            CHECK(cc.isValidSingleFull(*object, {middle.x(), middle.y(), middle.z()}));
         }
     }
 }
@@ -106,6 +111,28 @@ TEST_CASE("The converted Sorting: 4 robots scene keeps the paper's poses") {
     // The second goal is the block rolled over: its z axis points down.
     CHECK((scene.objects[0].goals[1].linear() * Eigen::Vector3d::UnitZ()).z() < -0.999);
     CHECK_THAT(scene.params.robot_range, WithinAbs(1.5, 1e-12));
+}
+
+TEST_CASE("The highest static surface below a point") {
+    lazydash::Scene scene;
+    scene.cylinders.push_back({{0, 0, 0.35}, {0, 0, 1}, 1.0, 0.35});  // a round table, 0.7 high
+    scene.spheres.push_back({{0, 0, 0.8}, 0.2});                      // a ball in its middle
+    scene.cylinders.push_back({{0, 0.5, 1.0}, {1, 0, 0}, 0.1, 0.3});  // a bar over it
+    const Eigen::Vector3d tilt = Eigen::Vector3d(1, 0, 1).normalized();
+    scene.cylinders.push_back({{0, -0.5, 1.5}, tilt, 0.05, 0.2});     // a tilted rod
+    const auto below = [&](double x, double y, double z) { return scene.surfaceBelow({x, y, z}); };
+    CHECK_THAT(below(0.5, 0.0, 2.0), WithinAbs(0.7, 1e-9));
+    CHECK_THAT(below(0.0, 0.0, 2.0), WithinAbs(1.0, 1e-9));
+    CHECK_THAT(below(0.1, 0.0, 2.0), WithinAbs(0.8 + std::sqrt(0.03), 1e-9));
+    CHECK_THAT(below(0.0, 0.0, 0.75), WithinAbs(0.75, 1e-9)); // inside the ball
+    CHECK_THAT(below(0.2, 0.5, 2.0), WithinAbs(1.1, 1e-9));
+    CHECK_THAT(below(0.2, 0.5, 0.8), WithinAbs(0.7, 1e-9)); // from under the bar
+    CHECK_THAT(below(0.4, 0.5, 2.0), WithinAbs(0.7, 1e-9)); // past its end
+    CHECK_THAT(below(0.0, -0.5, 2.0), WithinAbs(1.5 + 0.05 * std::sqrt(2.0), 1e-9)); // its side
+    CHECK_THAT(below(0.14, -0.5, 2.0), WithinAbs(1.36 + 0.2 * std::sqrt(2.0), 1e-9)); // its end
+    CHECK(below(2.0, 0.0, 2.0) < -1e9);
+    CHECK_THAT(below(0.5, 0.0, 0.3), WithinAbs(0.3, 1e-9)); // inside the table
+    CHECK(below(0.5, 0.0, -0.1) < -1e9);
 }
 
 TEST_CASE("Blocks are graspable: upright from above, flipped blocks need the other grasp") {

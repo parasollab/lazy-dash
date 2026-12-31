@@ -65,7 +65,7 @@
         <span class="seg" id="scenery"><button type="button" data-v="primitives" aria-pressed="false">primitives</button><button type="button" data-v="boxes" aria-pressed="true">boxes</button><button type="button" data-v="hidden" aria-pressed="false">hidden</button></span>
       </div>
       <div class="overlay bl key" id="selnote">Click an arm or a timeline row to trace its gripper.</div>
-      <div class="drop-hint" id="hint"><p>Pick a result above, or drop a <b>result JSON</b> here<br>(<code>lazydash_solve &lt;scene&gt; --out result.json</code>).</p></div>
+      <div class="drop-hint" id="hint"><p>Pick a result above, or drop a <b>result JSON</b> here<br>(<code>lazydash_solve &lt;scene&gt; --out result.json</code>, also of the baselines).</p></div>
     </section>
     <div class="gutter v" id="gv" role="separator" aria-orientation="vertical"></div>
     <aside class="pane stats" id="stats" aria-label="Solve statistics"></aside>
@@ -95,6 +95,6 @@
     <div id="gantt"></div>
   </section>
 </main>
-<script type="module" src="result.js"></script>
+<script type="module" src="result.js" onerror="document.getElementById('view').innerHTML = '&lt;p class=no3d>&lt;b>This page\'s scripts did not load.&lt;/b> Open it through python3 viewer/serve.py, with network access: three.js comes from cdn.jsdelivr.net.&lt;/p>'"></script>
 </body>
 </html>

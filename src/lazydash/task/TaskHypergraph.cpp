@@ -1,8 +1,8 @@
 #include "lazydash/task/TaskHypergraph.h"
 
+#include <algorithm>
 #include <deque>
 #include <sstream>
-#include <stdexcept>
 
 namespace lazydash {
 
@@ -239,6 +239,52 @@ const std::vector<int> &TaskHypergraph::moveOutElements(int object) const {
     return move_out_elements_.at(static_cast<std::size_t>(object));
 }
 
+void TaskHypergraph::expandStepAside(int robot, std::vector<double> q) {
+    Transition t;
+    t.type = TransitionType::StepAside;
+    t.robot = robot;
+    t.pose = static_cast<int>(rest_poses_.size());
+    rest_poses_.push_back(std::move(q));
+    addTransition({robotElement(robot)}, {robotElement(robot)}, t);
+}
+
+int TaskHypergraph::numRestPoses(int robot) const {
+    const auto &arcs = graph_.outArcs(robotElement(robot));
+    return static_cast<int>(std::count_if(arcs.begin(), arcs.end(), [&](int a) {
+        return graph_.arc(a).data.type == TransitionType::StepAside;
+    }));
+}
+
+TaskConstraint TaskHypergraph::blockedBy(int pre, int arc, std::string origin) const {
+    TaskConstraint c;
+    c.pre = pre;
+    c.post = objectHead(arc);
+    c.origin = std::move(origin);
+    if (graph_.arc(arc).data.type == TransitionType::StepAside) { // no object, and other arcs have this head
+        c.post = graph_.arc(arc).head.front();
+        c.arc = arc;
+    }
+    return c;
+}
+
+std::vector<char> TaskHypergraph::reachable(const std::vector<char> &banned) const {
+    std::vector<char> reached(static_cast<std::size_t>(graph_.numVertices()), 0);
+    std::vector<int> open;
+    for (int o = 0; o < numObjects(); ++o)
+        open.push_back(startElement(o));
+    while (!open.empty()) {
+        const int v = open.back();
+        open.pop_back();
+        if (reached[static_cast<std::size_t>(v)])
+            continue;
+        reached[static_cast<std::size_t>(v)] = 1;
+        for (int a : graph_.outArcs(v))
+            if (a != sink_arc_ && !banned[static_cast<std::size_t>(a)] && objectTail(a) == v)
+                open.push_back(objectHead(a));
+    }
+    return reached;
+}
+
 std::string TaskHypergraph::describe(int element) const {
     const auto &e = graph_.vertex(element);
     std::ostringstream s;
@@ -268,6 +314,7 @@ std::string TaskHypergraph::describeArc(int arc) const {
     case TransitionType::Pick: s << "pick"; break;
     case TransitionType::Place: s << "place"; break;
     case TransitionType::Handover: s << "handover"; break;
+    case TransitionType::StepAside: s << "step aside"; break;
     }
     s << " {";
     for (std::size_t i = 0; i < a.tail.size(); ++i)

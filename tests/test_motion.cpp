@@ -1,16 +1,17 @@
 // Layer 2 (anchors, task conflict detection) and layer 3 (lazy roadmaps,
 // motion hypergraph, sequential motion query).
-#include "lazydash/motion/LazyRoadmap.h"
-#include "lazydash/motion/MotionLayer.h"
-#include "lazydash/robot/BodyModels.h"
-#include "lazydash/robot/MeshVerifier.h"
-#include "lazydash/scene/Scene.h"
-#include "lazydash/task/Capabilities.h"
-#include "lazydash/task/Heuristic.h"
-#include "lazydash/task/TaskConflictDetection.h"
-#include "lazydash/task/TaskHypergraph.h"
-#include "lazydash/task/TaskSearch.h"
-#include "lazydash/task/TransitionSampler.h"
+#include "core/Scene.h"
+#include "core/collision/BodyModels.h"
+#include "core/collision/MeshVerifier.h"
+#include "core/motion/LazyRoadmap.h"
+#include "core/robot/Capabilities.h"
+#include "json/SceneJson.h"
+#include "lazydash/conflict/TaskConflictDetection.h"
+#include "lazydash/hypergraph/TaskHypergraph.h"
+#include "lazydash/query/MotionQuery.h"
+#include "lazydash/query/TaskHeuristic.h"
+#include "lazydash/query/TaskQuery.h"
+#include "lazydash/transition/TransitionSampler.h"
 
 #include "comotion/collision/CollisionChecker.h"
 
@@ -25,7 +26,7 @@ using namespace lazydash;
 
 namespace {
 
-const auto kPaper = std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / "paper";
+const auto kPaper = std::filesystem::path(LAZYDASH_SCENES) / "paper";
 
 /// Layers 1-3 wired together for one scene.
 struct Pipeline {
@@ -33,12 +34,12 @@ struct Pipeline {
     BodyModels models;
     Capabilities caps;
     TaskHypergraph hg;
-    Heuristic h;
-    DurationModel durations;
+    TaskHeuristic h;
+    TransitionDuration durations;
     MeshVerifier mesh;
     TransitionSampler sampler;
     TaskConflictDetection layer2;
-    MotionLayer layer3;
+    MotionQuery layer3;
 
     explicit Pipeline(Scene s, std::uint64_t seed = 1)
         : scene(std::move(s)), models(scene), caps(scene, scene.makeArms()),
@@ -47,14 +48,14 @@ struct Pipeline {
           layer3(hg, models, mesh, RoadmapParams{}, seed) {}
 
     TaskSchedule taskPlan(const TaskConstraints &ct = {}) {
-        TaskSearch search(hg, h, durations);
+        TaskQuery search(hg, h, durations);
         auto st = search.query(ct);
         REQUIRE(st.has_value());
         return *st;
     }
 };
 
-Scene load(const std::string &name) { return Scene::load((kPaper / name).string()); }
+Scene load(const std::string &name) { return loadScene((kPaper / name).string()); }
 
 /// Whether the arm is free of obstacles and of itself all along the path.
 bool clear(const comotion::RobotModel &arm, const comotion::CollisionChecker &checker, const comotion::Path &path) {
@@ -84,12 +85,12 @@ TEST_CASE("Anchors hold the object where the transition says, on valid configura
             continue;
         const auto a = p.sampler.sample(step.arc);
         REQUIRE(a.has_value());
-        UrIk ik(p.models.arm(a->robot));
+        ArmIk ik(p.models.arm(a->robot));
         const auto ee = p.models.graspSet(a->robot).eePose(static_cast<std::size_t>(a->grasp), a->object_pose);
         CHECK(ik.linkPose(a->q_grasp, kUr5eGripperLink).isApprox(ee, 1e-6));
         if (t.type == TransitionType::Handover) {
             ++handovers;
-            UrIk ik2(p.models.arm(a->robot2));
+            ArmIk ik2(p.models.arm(a->robot2));
             const auto ee2 =
                 p.models.graspSet(a->robot2).eePose(static_cast<std::size_t>(a->grasp2), a->object_pose);
             CHECK(ik2.linkPose(a->q2_grasp, kUr5eGripperLink).isApprox(ee2, 1e-6));
@@ -348,7 +349,7 @@ TEST_CASE("A move blocked under C_M emits C_f(context, head of the blocked trans
     // applies (C_f and C_M share the partial order): layer 3 plans the move.
     TaskConstraints ct;
     ct.add(l3.constraints[0]);
-    TaskSearch search(p.hg, p.h, p.durations);
+    TaskQuery search(p.hg, p.h, p.durations);
     const auto st2 = search.query(ct);
     REQUIRE(st2.has_value());
     const auto l2b = p.layer2.run(*st2);
@@ -387,7 +388,7 @@ TEST_CASE("A move blocked under C_M emits C_f(context, head of the blocked trans
 }
 
 TEST_CASE("Move-out poses: the scene's parking spots while they have room, then any surface in reach") {
-    auto scene = Scene::load((std::filesystem::path(LAZYDASH_TEST_SCENES) / "tower-moves.json").string());
+    auto scene = loadScene((std::filesystem::path(LAZYDASH_TEST_SCENES) / "tower-moves.json").string());
     const auto inSpot = [&](const Eigen::Vector3d &p) {
         return std::any_of(scene.placement_regions.begin(), scene.placement_regions.end(), [&](const auto &r) {
             return ((p - r.min).array() > -1e-9).all() && ((r.max - p).array() > -1e-9).all();
@@ -419,7 +420,7 @@ TEST_CASE("Move-out poses: the scene's parking spots while they have room, then 
 
 TEST_CASE("A block that no arm takes further gets a place where another one does") {
     // Too far apart for a handover, but not for putting the block down between them.
-    auto scene = Scene::load((std::filesystem::path(LAZYDASH_TEST_SCENES) / "tower-moves.json").string());
+    auto scene = loadScene((std::filesystem::path(LAZYDASH_TEST_SCENES) / "tower-moves.json").string());
     scene.arms[0].base.position.x() = -0.82;
     scene.arms[1].base.position.x() = 0.82;
     scene.placement_regions.clear();

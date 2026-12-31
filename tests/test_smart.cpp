@@ -1,15 +1,16 @@
-// SMART, the baseline planner (src/lazydash/smart).
-#include "lazydash/robot/BodyModels.h"
-#include "lazydash/robot/MeshVerifier.h"
-#include "lazydash/scene/Scene.h"
-#include "lazydash/smart/Mapf.h"
-#include "lazydash/smart/ModeGraph.h"
-#include "lazydash/smart/MotionChecks.h"
-#include "lazydash/smart/Smart.h"
-#include "lazydash/smart/SmartJson.h"
-#include "lazydash/smart/Transitions.h"
-#include "lazydash/smart/Verify.h"
-#include "lazydash/task/Capabilities.h"
+// SMART, the baseline planner (baselines/smart).
+#include "core/Scene.h"
+#include "core/collision/BodyModels.h"
+#include "core/collision/MeshVerifier.h"
+#include "core/robot/Capabilities.h"
+#include "json/SceneJson.h"
+#include "json/SmartJson.h"
+#include "smart/Mapf.h"
+#include "smart/ModeGraph.h"
+#include "smart/MotionChecks.h"
+#include "smart/Smart.h"
+#include "smart/TransitionSampler.h"
+#include "smart/Verify.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -30,10 +31,10 @@ using namespace lazydash::smart;
 
 namespace {
 
-const std::string kScenes = LAZYDASH_RESOURCE_DIR "/scenes", kTestScenes = LAZYDASH_TEST_SCENES;
+const std::string kScenes = LAZYDASH_SCENES, kTestScenes = LAZYDASH_TEST_SCENES;
 
 /// One of the benchmark scenes of the SMART paper (python -m lazydash.scenarios smart).
-Scene paperScene(const std::string &name) { return Scene::load(kScenes + "/smart/" + name + ".json"); }
+Scene paperScene(const std::string &name) { return loadScene(kScenes + "/smart/" + name + ".json"); }
 
 std::size_t idx(int i) { return static_cast<std::size_t>(i); }
 
@@ -172,9 +173,9 @@ TEST_CASE("SMART MAPF: the integer program finds the least maximum cost") {
 TEST_CASE("SMART MAPF: an integer program ends with the run") {
     auto params = small();
     params.time_limit = 4.0;
-    const auto result = Smart(Scene::load(kScenes + "/paper/sorting-4robots-6objects.json"), params).solve();
+    const auto result = Smart(loadScene(kScenes + "/paper/sorting-4robots-6objects.json"), params).solve();
     CHECK(result.failure == "time limit"); // in the first program, or before it
-    CHECK(result.smart.mapf_programs <= 1);
+    CHECK(result.stats.mapf_programs <= 1);
     CHECK(result.stats.total < 10.0);
 }
 
@@ -201,7 +202,7 @@ TEST_CASE("SMART plans no handoffs through a wall") {
     const auto result = Smart(scene, small()).solve();
     CHECK_FALSE(result.success);
     CHECK(result.failure == "no mode is left to expand"); // at once, not after trying them
-    CHECK(result.smart.iterations == 0);
+    CHECK(result.stats.iterations == 0);
     CHECK(result.log == std::vector<std::string>{"arm 0 hands over to arm 1: impossible",
                                                  "arm 1 hands over to arm 0: impossible"});
 }
@@ -260,7 +261,7 @@ TEST_CASE("SMART motion checks: motions that they accept are valid at every time
     for (const std::string name : {"/paper/shelf-wall-2robots-4objects.json", "/paper/sorting-4robots-4objects.json",
                                    "/extra/lab/lab-inspection-4containers.json", "smart"}) {
         INFO(name);
-        const auto scene = name == "smart" ? paperScene("side-4x4-00") : Scene::load(kScenes + name);
+        const auto scene = name == "smart" ? paperScene("side-4x4-00") : loadScene(kScenes + name);
         const BodyModels models(scene);
         const MeshVerifier mesh(scene);
         comotion::CollisionChecker spheres(comotion::CollisionChecker::Backend::Spheres);
@@ -341,7 +342,7 @@ TEST_CASE("SMART: at a handoff the hands may touch if one of them has the object
     std::vector<ArmRoadmap> roadmaps;
     for (int r = 0; r < 2; ++r)
         roadmaps.emplace_back(r, w.scene, checks, arrangements, 1, ArmRoadmapParams{});
-    Transitions transitions(w.graph, w.capabilities, checks, roadmaps, 1);
+    TransitionSampler transitions(w.graph, w.capabilities, checks, roadmaps, 1);
     int handoff = -1;
     for (const int e : w.graph.out(0))
         if (w.graph.edge(e).type == ActionType::Handoff)
@@ -349,7 +350,7 @@ TEST_CASE("SMART: at a handoff the hands may touch if one of them has the object
     REQUIRE(handoff >= 0);
     int found = 0;
     for (int grasp = 0; grasp < w.capabilities.numGrasps(); ++grasp) {
-        const Transitions::Context context{-1, grasp, &arrangements[0], 0};
+        const TransitionSampler::Context context{-1, grasp, &arrangements[0], 0};
         if (!transitions.sample({0, handoff}, context, 3))
             continue;
         for (const int id : transitions.of({0, handoff}, context)) {
@@ -371,7 +372,8 @@ TEST_CASE("SMART: at a handoff the hands may touch if one of them has the object
 TEST_CASE("SMART does not claim a scene in which an object is to be picked up and put back") {
     for (const std::string name : {"swap", "lab"}) {
         INFO(name);
-        auto scene = name == "swap" ? paperScene("swap") : Scene::load(kScenes + "/extra/lab/lab-inspection-2containers.json");
+        auto scene =
+            name == "swap" ? paperScene("swap") : loadScene(kScenes + "/extra/lab/lab-inspection-2containers.json");
         if (name == "swap")
             scene.objects[1].goals = {scene.objects[1].start};
         const auto result = Smart(scene).solve();
@@ -385,9 +387,9 @@ TEST_CASE("SMART solves the setups of its paper in synchronized steps") {
     INFO(name);
     const auto scene = paperScene(name);
     const auto result = solved(scene);
-    CHECK(result.smart.steps >= (name == "swap" ? 8 : name == "switch-2x2-00" ? 6 : 5));
+    CHECK(result.stats.steps >= (name == "swap" ? 8 : name == "switch-2x2-00" ? 6 : 5));
     if (name != "switch-2x2-00") // there, only one of the arms can have a cube
-        CHECK(result.smart.actions > result.smart.steps); // arms work in parallel
+        CHECK(result.stats.actions > result.stats.steps); // arms work in parallel
     // The actions of a step start together, one per arm, and no step begins before the last one ended.
     std::map<int, std::size_t> start, end;
     std::set<std::pair<int, int>> arms;
@@ -398,20 +400,20 @@ TEST_CASE("SMART solves the setups of its paper in synchronized steps") {
         if (a.arm2 >= 0)
             CHECK(arms.insert({a.step, a.arm2}).second);
     }
-    REQUIRE(static_cast<int>(start.size()) == result.smart.steps);
-    for (int step = 1; step < result.smart.steps; ++step)
+    REQUIRE(static_cast<int>(start.size()) == result.stats.steps);
+    for (int step = 1; step < result.stats.steps; ++step)
         CHECK(start[step] >= end[step - 1]);
-    CHECK(end[result.smart.steps - 1] == result.stats.makespan);
+    CHECK(end[result.stats.steps - 1] == result.stats.makespan);
 }
 
 TEST_CASE("SMART solves tabletop scenes of Lazy-DaSH, with meshes and approach motions") {
-    const auto scene = Scene::load(kScenes + "/paper/sorting-2robots-2objects.json");
+    const auto scene = loadScene(kScenes + "/paper/sorting-2robots-2objects.json");
     const auto result = solved(scene);
-    CHECK(result.smart.actions >= 2 * static_cast<int>(scene.objects.size()));
+    CHECK(result.stats.actions >= 2 * static_cast<int>(scene.objects.size()));
 }
 
 TEST_CASE("SMART reaches far for blocks whose spheres are 3 mm above the table, as in the scene builder") {
-    auto scene = Scene::load(kTestScenes + "/tower-moves.json");
+    auto scene = loadScene(kTestScenes + "/tower-moves.json");
     for (int o = 0; o < 2; ++o) { // away from the other arm
         const auto at = [&](double x, double y) {
             return Eigen::Isometry3d(Eigen::Translation3d(o == 0 ? -x : x, y, 0.704));
@@ -425,9 +427,9 @@ TEST_CASE("SMART reaches far for blocks whose spheres are 3 mm above the table, 
 TEST_CASE("SMART with the guidance of its comparison points") {
     auto params = small();
     params.guidance = Guidance::Sequential;
-    CHECK(solved(paperScene("side-4x4-00"), params).smart.steps == 12);
+    CHECK(solved(paperScene("side-4x4-00"), params).stats.steps == 12);
     params.guidance = Guidance::Greedy;
-    CHECK(solved(paperScene("side-4x4-00"), params).smart.steps < 12);
+    CHECK(solved(paperScene("side-4x4-00"), params).stats.steps < 12);
     params.time_limit = 2.0;
     CHECK(Smart(paperScene("switch-2x2-00"), params).solve().failure == "time limit"); // stuck, as in the paper
 }
@@ -465,8 +467,8 @@ TEST_CASE("SMART: going on after the first solution makes it better, or keeps it
     params.improve = true;
     params.time_limit = 3.0;
     const auto result = solved(scene, params);
-    CHECK(result.stats.makespan < result.smart.first_makespan);
-    CHECK(result.smart.first_makespan == solved(scene).stats.makespan);
+    CHECK(result.stats.makespan < result.stats.first_makespan);
+    CHECK(result.stats.first_makespan == solved(scene).stats.makespan);
 }
 
 TEST_CASE("SMART: results have the format of the runner and the viewers") {

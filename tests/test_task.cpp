@@ -1,10 +1,11 @@
 // Task space hypergraph H_T and the task query over H_TE (layer 1).
-#include "lazydash/scene/Scene.h"
-#include "lazydash/task/Capabilities.h"
-#include "lazydash/task/DurationModel.h"
-#include "lazydash/task/Heuristic.h"
-#include "lazydash/task/TaskHypergraph.h"
-#include "lazydash/task/TaskSearch.h"
+#include "core/Scene.h"
+#include "core/robot/Capabilities.h"
+#include "json/SceneJson.h"
+#include "lazydash/hypergraph/TaskHypergraph.h"
+#include "lazydash/query/TaskHeuristic.h"
+#include "lazydash/query/TaskQuery.h"
+#include "lazydash/transition/TransitionDuration.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -18,7 +19,7 @@ using namespace lazydash;
 
 namespace {
 
-const auto kScenes = std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes";
+const auto kScenes = std::filesystem::path(LAZYDASH_SCENES);
 
 /// Replays S_T: every tail is on the frontier when its step fires, every H_TE
 /// vertex is consumed at most once, tails/heads match the arc's elements, and
@@ -68,7 +69,7 @@ Transition makeTransition(TransitionType type, int object, int robot, double cos
 struct Builder {
     TaskHypergraph hg;
     Scene scene;
-    std::unique_ptr<DurationModel> durations_;
+    std::unique_ptr<TransitionDuration> durations_;
     int robots, objects;
     std::vector<int> start, goal;
     Builder(int r, int o) : robots(r), objects(o) {
@@ -97,10 +98,10 @@ struct Builder {
     }
     void done() {
         hg.finalize(robots, objects);
-        durations_ = std::make_unique<DurationModel>(
+        durations_ = std::make_unique<TransitionDuration>(
             scene, hg, std::vector<Eigen::Vector3d>(static_cast<std::size_t>(robots), Eigen::Vector3d::Zero()));
     }
-    const DurationModel &durations() const { return *durations_; }
+    const TransitionDuration &durations() const { return *durations_; }
 };
 
 } // namespace
@@ -109,8 +110,8 @@ TEST_CASE("A handover chain is found in hyperpath order") {
     Builder b(2, 1);
     const int pick = b.pick(0, 0), give = b.handover(0, 1, 0), place = b.place(1, 0);
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     const auto st = search.query({});
     REQUIRE(st.has_value());
     checkHyperpath(b.hg, *st);
@@ -124,8 +125,8 @@ TEST_CASE("One robot serves two objects in turn: no element is consumed twice") 
     b.pick(0, 1);
     b.place(0, 1);
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     const auto st = search.query({});
     REQUIRE(st.has_value());
     checkHyperpath(b.hg, *st);
@@ -136,8 +137,8 @@ TEST_CASE("Frontier and history constraints are scoped and can make the query fa
     Builder b(1, 2);
     const int pick0 = b.pick(0, 0), place0 = b.place(0, 0), pick1 = b.pick(0, 1), place1 = b.place(0, 1);
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
 
     // C_f(o1@start, r0+o0): o0 may not be picked while o1 still rests at its start.
     TaskConstraints cf;
@@ -171,8 +172,8 @@ TEST_CASE("Backtracking leaves a dead end the greedy order walks into") {
     const int pick0 = b.pick(0, 0, 2), place0 = b.place(0, 0);
     const int pick1 = b.pick(0, 1), place1 = b.place(0, 1);
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     TaskConstraints ch;
     ch.add({TaskConstraint::Kind::History, b.held(0, 0), b.goal[1], "test"});
     const auto st = search.query(ch);
@@ -189,8 +190,8 @@ TEST_CASE("The greedy order moves a blocking element first") {
     const int pick0 = b.pick(0, 0, 0.5), place0 = b.place(0, 0);
     const int pick1 = b.pick(0, 1), place1 = b.place(0, 1);
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     TaskConstraints cf;
     cf.add({TaskConstraint::Kind::Frontier, b.start[1], b.goal[0], "test"});
     const auto st = search.query(cf);
@@ -206,8 +207,8 @@ TEST_CASE("C_f orders the hyperpath in time: TaskStep::after") {
     Builder b(2, 2);
     const int pick0 = b.pick(0, 0), place0 = b.place(0, 0), pick1 = b.pick(1, 1), place1 = b.place(1, 1);
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     TaskConstraints cf;
     cf.add({TaskConstraint::Kind::Frontier, b.hg.robotElement(1), b.held(0, 0), "test"});
     const auto st = search.query(cf);
@@ -250,8 +251,8 @@ TEST_CASE("A move-out pose: C_f scoped by via, and an object may leave its move-
                                            makeTransition(TransitionType::Pick, 0, 0, 1));
     const int pick1 = b.pick(0, 1), place1 = b.place(0, 1);
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
 
     TaskConstraints ct;
     ct.add({TaskConstraint::Kind::Frontier, b.start[0], b.goal[1], "o0 on the shelf blocks o1"});
@@ -282,8 +283,8 @@ TEST_CASE("C_f about an arm can hold only after the transition that left it ther
     const int pick = b.hg.addTransition({r0, b.start[0]}, {held}, makeTransition(TransitionType::Pick, 0, 0, 5));
     const int place = b.hg.addTransition({held}, {r0, b.goal[0]}, makeTransition(TransitionType::Place, 0, 0, 5));
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     const auto inTheWay = [&](int pre, int from) {
         TaskConstraint c{TaskConstraint::Kind::Frontier, pre, b.goal[1], "r0 blocks placing o1"};
         c.from = from;
@@ -322,8 +323,8 @@ TEST_CASE("A goal that must wait for another goal is not reached first (dead-end
     const int pick0 = b.pick(0, 0, 2), place0 = b.place(0, 0, 2);
     const int pick1 = b.pick(0, 1, 0.5), place1 = b.place(0, 1, 0.5);
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     TaskConstraints ct;
     ct.add({TaskConstraint::Kind::Frontier, b.goal[1], b.goal[0], "o1 at its goal blocks placing o0"});
     const auto st = search.query(ct);
@@ -342,8 +343,8 @@ TEST_CASE("A dead end is left as soon as it arises") {
         b.place(0, o);
     }
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     TaskConstraints ct;
     ct.add({TaskConstraint::Kind::Frontier, b.goal[0], b.held(0, 1), "o0 at its goal blocks picking o1"});
     const auto st = search.query(ct);
@@ -371,8 +372,8 @@ TEST_CASE("An arm may take up again an object that another arm has put down") {
     b.hg.addTransition({b.held(1, 0)}, {b.hg.robotElement(1), halfway}, makeTransition(TransitionType::Place, 0, 1, 1));
     b.hg.addTransition({b.hg.robotElement(0), halfway}, {b.held(0, 0)}, makeTransition(TransitionType::Pick, 0, 0, 1));
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     TaskConstraints ct;
     ct.add({TaskConstraint::Kind::Frontier, b.start[0], b.held(0, 1), "o0 at its start blocks picking o1"});
     ct.add({TaskConstraint::Kind::Frontier, b.start[1], b.goal[0], "o1 at its start blocks placing o0"});
@@ -389,7 +390,7 @@ TEST_CASE("An arm in the way steps aside when it has nothing else to do") {
     b.pick(0, 0);
     const int place0 = b.place(0, 0), pick1 = b.pick(1, 1), place1 = b.place(1, 1);
     b.done();
-    const Heuristic h(b.hg);
+    const TaskHeuristic h(b.hg);
     const int r0 = b.hg.robotElement(0);
     TaskConstraints ct;
     ct.add({TaskConstraint::Kind::Frontier, b.start[0], b.goal[1], "o0 blocks placing o1"});
@@ -397,14 +398,14 @@ TEST_CASE("An arm in the way steps aside when it has nothing else to do") {
     TaskConstraint in_the_way{TaskConstraint::Kind::Frontier, r0, b.goal[1], "r0 blocks placing o1"};
     in_the_way.from = place0;
     ct.add(in_the_way);
-    CHECK_FALSE(TaskSearch(b.hg, h, b.durations()).query(ct).has_value());
+    CHECK_FALSE(TaskQuery(b.hg, h, b.durations()).query(ct).has_value());
 
     b.hg.expandStepAside(0, {0.5});
     CHECK(b.hg.numRestPoses(0) == 1);
     const int aside = b.hg.graph().numArcs() - 1;
     CHECK(b.hg.restPose(b.hg.graph().arc(aside).data.pose) == std::vector<double>{0.5});
     const auto plan = [&](const TaskConstraints &constraints) {
-        const auto st = TaskSearch(b.hg, h, b.durations()).query(constraints);
+        const auto st = TaskQuery(b.hg, h, b.durations()).query(constraints);
         REQUIRE(st.has_value());
         checkHyperpath(b.hg, *st);
         return *st;
@@ -432,7 +433,7 @@ TEST_CASE("An arm in the way steps aside when it has nothing else to do") {
 }
 
 TEST_CASE("Another arm's base is in the way of the gripper") {
-    auto scene = Scene::load((std::filesystem::path(LAZYDASH_TEST_SCENES) / "tower-moves.json").string());
+    auto scene = loadScene((std::filesystem::path(LAZYDASH_TEST_SCENES) / "tower-moves.json").string());
     auto &at = scene.arms[1].base.position; // 0.6 m from the first arm, with the block at its foot
     at.x() = scene.arms[0].base.position.x() + 0.6;
     const Eigen::Isometry3d pose = poseFromRpy(Eigen::Vector3d(at.x() - 0.07, at.y(), 0.704), Eigen::Vector3d::Zero());
@@ -446,7 +447,7 @@ TEST_CASE("Another arm's base is in the way of the gripper") {
 }
 
 TEST_CASE("expandMoveOut adds a location and its transitions, keeping every id") {
-    const auto scene = Scene::load((kScenes / "paper" / "stocking-2layers-4objects.json").string());
+    const auto scene = loadScene((kScenes / "paper" / "stocking-2layers-4objects.json").string());
     const Capabilities caps(scene, scene.makeArms());
     auto hg = TaskHypergraph::build(caps);
     const int V = hg.graph().numVertices(), E = hg.graph().numArcs();
@@ -468,8 +469,8 @@ TEST_CASE("expandMoveOut adds a location and its transitions, keeping every id")
     }
     CHECK(into > 0);
     CHECK(from > 0);
-    const Heuristic h(hg);
-    CHECK(h(out) < Heuristic::kInfinity);
+    const TaskHeuristic h(hg);
+    CHECK(h(out) < TaskHeuristic::kInfinity);
 }
 
 TEST_CASE("H_T of the Sorting: 4 robots scenes: size and scaling") {
@@ -478,7 +479,7 @@ TEST_CASE("H_T of the Sorting: 4 robots scenes: size and scaling") {
         {4, {50, 83}}, {8, {90, 158}}, {16, {170, 311}}, {40, {410, 770}}};
     std::vector<int> ours;
     for (const auto &[n, sizes] : paper) {
-        const auto scene = Scene::load(
+        const auto scene = loadScene(
             (kScenes / "paper" / ("sorting-4robots-" + std::to_string(n) + "objects.json")).string());
         const Capabilities caps(scene, scene.makeArms());
         const auto t0 = std::chrono::steady_clock::now();
@@ -492,9 +493,9 @@ TEST_CASE("H_T of the Sorting: 4 robots scenes: size and scaling") {
              << "), built in " << s << " s");
         ours.push_back(V);
 
-        const Heuristic h(hg);
-        const DurationModel durations(caps, hg);
-        TaskSearch search(hg, h, durations);
+        const TaskHeuristic h(hg);
+        const TransitionDuration durations(caps, hg);
+        TaskQuery search(hg, h, durations);
         const auto st = search.query({});
         REQUIRE(st.has_value());
         checkHyperpath(hg, *st);
@@ -517,17 +518,17 @@ TEST_CASE("Every shipped scene has a task plan") {
     double slowest = 0.0;
     for (const auto &e : files) {
         INFO(e.path().filename().string());
-        const auto scene = Scene::load(e.path().string());
+        const auto scene = loadScene(e.path().string());
         const Capabilities caps(scene, scene.makeArms());
         auto hg = TaskHypergraph::build(caps);
         if (e.path().filename().string().starts_with("lab-exchange-")) // no arm reaches both ends of a culture's way
             for (const auto &spot : scene.placement_regions)
                 hg.expandMoveOut(caps, spot.object, poseFromRpy((spot.min + spot.max) / 2, Eigen::Vector3d::Zero()));
-        const Heuristic h(hg);
+        const TaskHeuristic h(hg);
         for (int o = 0; o < hg.numObjects(); ++o)
-            REQUIRE(h(hg.startElement(o)) < Heuristic::kInfinity);
-        const DurationModel durations(caps, hg);
-        TaskSearch search(hg, h, durations);
+            REQUIRE(h(hg.startElement(o)) < TaskHeuristic::kInfinity);
+        const TransitionDuration durations(caps, hg);
+        TaskQuery search(hg, h, durations);
         const auto st = search.query({});
         REQUIRE(st.has_value());
         checkHyperpath(hg, *st);
@@ -537,12 +538,12 @@ TEST_CASE("Every shipped scene has a task plan") {
 }
 
 TEST_CASE("The task query: a hyperpath in estimated time") {
-    const auto scene = Scene::load((kScenes / "paper" / "sorting-4robots-16objects.json").string());
+    const auto scene = loadScene((kScenes / "paper" / "sorting-4robots-16objects.json").string());
     const Capabilities caps(scene, scene.makeArms());
     const auto hg = TaskHypergraph::build(caps);
-    const Heuristic h(hg);
-    const DurationModel durations(caps, hg);
-    TaskSearch search(hg, h, durations);
+    const TaskHeuristic h(hg);
+    const TransitionDuration durations(caps, hg);
+    TaskQuery search(hg, h, durations);
     const auto st = search.query({});
     REQUIRE(st.has_value());
     checkHyperpath(hg, *st);
@@ -567,8 +568,8 @@ TEST_CASE("A block can be handed there and back to free a hand") {
         b.handover(1, 0, o);
     }
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     TaskConstraints cf;
     cf.add({TaskConstraint::Kind::Frontier, b.start[1], b.goal[0], "test"});
     cf.add({TaskConstraint::Kind::Frontier, b.start[0], b.goal[1], "test"});
@@ -588,8 +589,8 @@ TEST_CASE("A set-aside transition blocks only its own goal pose") {
     Builder b(1, 1);
     const int pick = b.pick(0, 0), place_a = b.place(0, 0), place_b = b.place(0, 0, 2);
     b.done();
-    const Heuristic h(b.hg);
-    TaskSearch search(b.hg, h, b.durations());
+    const TaskHeuristic h(b.hg);
+    TaskQuery search(b.hg, h, b.durations());
     TaskConstraints ct;
     TaskConstraint aside{TaskConstraint::Kind::Frontier, b.held(0, 0), b.goal[0], "test", true, 2, place_a};
     REQUIRE(ct.add(aside));

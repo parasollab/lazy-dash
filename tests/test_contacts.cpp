@@ -1,9 +1,10 @@
 // Allowed inter-robot contacts at transitions: a gripper closing on a resting
 // object, and a receiver taking an object from a giver's formation. Plus
 // RobotModel copies and collision padding.
-#include "lazydash/robot/Formation.h"
-#include "lazydash/robot/UrIk.h"
-#include "lazydash/scene/Scene.h"
+#include "core/Scene.h"
+#include "core/robot/ArmIk.h"
+#include "core/robot/Formation.h"
+#include "json/SceneJson.h"
 
 #include "comotion/collision/CollisionChecker.h"
 #include "comotion/collision/ConflictChecker.h"
@@ -21,7 +22,7 @@ using lazydash::GraspSet;
 
 namespace {
 
-const auto kScene = std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / "paper" /
+const auto kScene = std::filesystem::path(LAZYDASH_SCENES) / "paper" /
                     "sorting-4robots-4objects.json";
 
 std::vector<double> position(const Eigen::Isometry3d &T) {
@@ -34,7 +35,7 @@ std::optional<std::vector<double>> graspConfig(const lazydash::Scene &scene,
                                                std::size_t arm_index, const CollisionChecker &cc,
                                                std::size_t g, const Eigen::Isometry3d &object,
                                                GraspSet::Stage stage = GraspSet::Stage::Grasp) {
-    lazydash::UrIk ik(arm);
+    lazydash::ArmIk ik(arm);
     ik.setJointLimits(scene.arms[arm_index].lower, scene.arms[arm_index].upper);
     const auto grasps = scene.graspSet(*arm);
     for (const auto &q : ik.solve(grasps.eePose(g, object, stage), grasps.eeLink()))
@@ -51,8 +52,8 @@ struct PickSetup {
 };
 
 /// Arm 0 picking block 0 of the paper's Sorting: 4 robots scene.
-PickSetup pickSetup(CollisionChecker::Backend backend, lazydash::Ur5eGeometry geometry) {
-    PickSetup s{lazydash::Scene::load(kScene.string()), nullptr, nullptr, {}, {}, {}};
+PickSetup pickSetup(CollisionChecker::Backend backend, lazydash::RobotGeometry geometry) {
+    PickSetup s{lazydash::loadScene(kScene.string()), nullptr, nullptr, {}, {}, {}};
     CollisionChecker cc(backend);
     s.scene.applyObstacles(cc);
     s.arm = s.scene.makeArms(geometry)[0];
@@ -69,8 +70,8 @@ PickSetup pickSetup(CollisionChecker::Backend backend, lazydash::Ur5eGeometry ge
 
 TEST_CASE("Closing on a resting object is a conflict unless the contact is allowed") {
     for (auto [backend, geometry] :
-         {std::pair{CollisionChecker::Backend::Spheres, lazydash::Ur5eGeometry::Spheres},
-          std::pair{CollisionChecker::Backend::Fcl, lazydash::Ur5eGeometry::Meshes}}) {
+         {std::pair{CollisionChecker::Backend::Spheres, lazydash::RobotGeometry::Spheres},
+          std::pair{CollisionChecker::Backend::Fcl, lazydash::RobotGeometry::Meshes}}) {
         INFO((backend == CollisionChecker::Backend::Spheres ? "spheres" : "fcl meshes"));
         auto s = pickSetup(backend, geometry);
         CollisionChecker cc(backend);
@@ -99,7 +100,7 @@ TEST_CASE("Closing on a resting object is a conflict unless the contact is allow
 }
 
 TEST_CASE("At a handover only the receiver's fingers and the held object may touch") {
-    auto s = pickSetup(CollisionChecker::Backend::Spheres, lazydash::Ur5eGeometry::Spheres);
+    auto s = pickSetup(CollisionChecker::Backend::Spheres, lazydash::RobotGeometry::Spheres);
     CollisionChecker cc(CollisionChecker::Backend::Spheres);
     s.scene.applyObstacles(cc);
     const auto arms = s.scene.makeArms();
@@ -152,9 +153,9 @@ TEST_CASE("At a handover only the receiver's fingers and the held object may tou
 }
 
 TEST_CASE("A gantry and a UR5e can be checked for a handover, although a gantry has no wrist") {
-    auto scene = lazydash::Scene::load(kScene.string());
-    const auto lab = std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / "extra" / "lab" / "lab-inspection-2containers.json";
-    scene.arms = {scene.arms.front(), lazydash::Scene::load(lab.string()).arms.front()};
+    auto scene = lazydash::loadScene(kScene.string());
+    const auto lab = std::filesystem::path(LAZYDASH_SCENES) / "extra" / "lab" / "lab-inspection-2containers.json";
+    scene.arms = {scene.arms.front(), lazydash::loadScene(lab.string()).arms.front()};
     const auto arms = scene.makeArms();
     REQUIRE(arms[1]->linkIndex("wrist_3_link") < 0);
     const auto block = scene.makeObject(0);
@@ -175,7 +176,7 @@ TEST_CASE("A gantry and a UR5e can be checked for a handover, although a gantry 
 }
 
 TEST_CASE("The Vamp backend refuses allowed contacts instead of ignoring them") {
-    auto s = pickSetup(CollisionChecker::Backend::Spheres, lazydash::Ur5eGeometry::Spheres);
+    auto s = pickSetup(CollisionChecker::Backend::Spheres, lazydash::RobotGeometry::Spheres);
     comotion::RobotModel closing(*s.arm);
     lazydash::allowGraspContact(closing, s.grasp, *s.block);
     CollisionChecker vamp(CollisionChecker::Backend::Vamp);

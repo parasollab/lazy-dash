@@ -21,61 +21,61 @@ Linux (tested on Ubuntu 24.04, gcc 14):
 ```bash
 sudo apt install build-essential cmake git pkg-config libeigen3-dev libfcl-dev \
     libboost-serialization-dev libboost-program-options-dev nlohmann-json3-dev python3-dev python3-numpy
-external/bootstrap_comotion.sh       # clones and patches CoMotion
+src/external/bootstrap_comotion.sh    # clones and patches CoMotion
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
-ctest --test-dir build -j"$(nproc)"   # unit tests
+ctest --test-dir build -j"$(nproc)"    # unit tests
 ```
 
 ## Solve a scene
 
 ```bash
-./build/lazydash_solve resources/scenes/paper/sorting-4robots-16objects.json \
+./build/lazydash_solve scenes/paper/sorting-4robots-16objects.json \
     --seed 1 --time-limit 300 --out results/result.json
-python3 viewer/serve.py              # opens the viewers at http://127.0.0.1:8765/viewer/
+python3 interface/viewer/serve.py    # opens the viewers at http://127.0.0.1:8765/interface/viewer/
 ```
 
-Or from Python, with `python/` on the path:
+Or from Python, with `interface/python` on the path:
 
 ```python
 import lazydash
-scene = lazydash.Scene.load("resources/scenes/paper/sorting-4robots-16objects.json")
+scene = lazydash.Scene.load("scenes/paper/sorting-4robots-16objects.json")
 result = lazydash.solve(scene)
 print(result.success, lazydash.stats(result)["makespan"])
 ```
 
 ## Benchmarks
 
-- `resources/scenes/paper/`: the paper's Sorting, Wall, Shelf-wall and Stocking
-- `resources/scenes/extra/`: Ring, Packing, Depalletize, Assembly, both [lab scenarios](#lab-scenarios), and
+- `scenes/paper/`: the paper's Sorting, Wall, Shelf-wall and Stocking
+- `scenes/extra/`: Ring, Packing, Depalletize, Assembly, both [lab scenarios](#lab-scenarios), and
   small Wall and Sorting scenes for comparing with DaSH
-- `resources/scenes/smart/`: from the SMART paper, for `smart_solve` only (grasps without an approach)
+- `scenes/smart/`: from the SMART paper, for `smart_solve` only (grasps without an approach)
 
 ```bash
-runner/run_eval.sh smoke             # all methods on a few small scenes, about 5 minutes with the build
-runner/run_eval.sh paper             # or extra, or lab
+experiments/run_eval.sh smoke        # all methods on a few small scenes, about 5 minutes with the build
+experiments/run_eval.sh paper        # or extra, or lab
 ```
 
-[`runner/README.md`](runner/README.md) lists all experiments, how long they take, and how to see their
-tables, plots and videos.
+[`experiments/README.md`](experiments/README.md) lists all experiments, how long they take, and how to see
+their tables, plots and videos.
 
 ## Baselines
 
 [DaSH](https://arxiv.org/abs/2210.04333), the method that Lazy-DaSH extends, and
 [SMART](https://arxiv.org/abs/2005.09127), for tabletops where no object blocks another. Both follow
-their papers; [`Dash.h`](src/lazydash/dash/Dash.h) and [`Smart.h`](src/lazydash/smart/Smart.h) list
-the differences. `cmake -DLAZYDASH_BUILD_BASELINES=OFF` leaves them out.
+their papers; [`Dash.h`](baselines/dash/Dash.h) and [`Smart.h`](baselines/smart/Smart.h) list the
+differences. `cmake -DLAZYDASH_BUILD_BASELINES=OFF` leaves them out.
 
 ```bash
-./build/dash_solve resources/scenes/paper/sorting-4robots-4objects.json --greedy   # without --greedy: MM-DaSH
-./build/smart_solve resources/scenes/smart/swap.json
-runner/run_eval.sh compare           # all methods on the benchmarks, 3 seeds of up to 300 s
-runner/run_eval.sh dash              # repeats the DaSH paper's experiments; smart: those of the SMART paper
+./build/dash_solve scenes/paper/sorting-4robots-4objects.json --greedy   # without --greedy: MM-DaSH
+./build/smart_solve scenes/smart/swap.json
+experiments/run_eval.sh compare      # all methods on the benchmarks, 3 seeds of up to 300 s
+experiments/run_eval.sh dash         # repeats the DaSH paper's experiments; smart: those of the SMART paper
 ```
 
 ## Your own scenes
 
-Build one in the browser: `python3 viewer/serve.py` opens the viewers, with a scene
+Build one in the browser: `python3 interface/viewer/serve.py` opens the viewers, with a scene
 builder that has a few examples to start from.
 
 <p align="center">
@@ -85,13 +85,13 @@ builder that has a few examples to start from.
 Or generate one:
 
 ```bash
-PYTHONPATH=python python3 -m lazydash.scenarios ring --arms 6 --blocks 12 -o resources/scenes/mine/my-ring.json
-./build/lazydash_solve resources/scenes/mine/my-ring.json --out results/my-ring.json
+PYTHONPATH=interface/python python3 -m lazydash.scenarios ring --arms 6 --blocks 12 -o scenes/mine/my-ring.json
+./build/lazydash_solve scenes/mine/my-ring.json --out results/my-ring.json
 ```
 
 Generators: `sorting`, `wall`, `ring`, `workcell`, `lab-inspection` and `lab-exchange`, each with `--help`.
-To write a scene from scratch, start from [`examples/two_arms.py`](examples/two_arms.py)
-(`PYTHONPATH=python python3 examples/two_arms.py`).
+To write a scene from scratch, start from [`two_arms.py`](interface/python/examples/two_arms.py)
+(`PYTHONPATH=interface/python python3 interface/python/examples/two_arms.py`).
 `./build/check_scene <scene.json>` shows which blocks each arm can reach and grasp.
 
 ## Lab scenarios
@@ -111,11 +111,17 @@ computing with living neurons.
 Shown at real speed (left) and 4x (right). To generate the scenes:
 
 ```bash
-PYTHONPATH=python python3 -m lazydash.scenarios lab-inspection --modules 2x2 --containers 8 -o resources/scenes/mine/lab-inspection-2x2modules-32containers.json
-PYTHONPATH=python python3 -m lazydash.scenarios lab-exchange --containers 4 --transfers 1 --deep-racks -o resources/scenes/mine/lab-exchange-4containers-1transfer-deep.json
+PYTHONPATH=interface/python python3 -m lazydash.scenarios lab-inspection --modules 2x2 --containers 8 -o scenes/mine/lab-inspection-2x2modules-32containers.json
+PYTHONPATH=interface/python python3 -m lazydash.scenarios lab-exchange --containers 4 --transfers 1 --deep-racks -o scenes/mine/lab-exchange-4containers-1transfer-deep.json
 ```
 
 Beyond about four modules, plan each one separately.
+
+## Code
+
+`src/core` has what all planners share: scenes, robots and collision checks. `src/lazydash` is the planner,
+with a folder for each part of the paper's Algorithm 1: hypergraph, query, schedule, conflict and
+constraint. The programs, file formats, Python module and viewers are in `interface`.
 
 ## Citation
 

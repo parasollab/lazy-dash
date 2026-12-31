@@ -1,17 +1,18 @@
 // The timed schedule under D, layer 4, and the whole planning loop.
-#include "lazydash/motion/MotionLayer.h"
-#include "lazydash/planning/LazyDash.h"
-#include "lazydash/robot/BodyModels.h"
-#include "lazydash/robot/MeshVerifier.h"
-#include "lazydash/scene/Scene.h"
-#include "lazydash/schedule/MotionConflicts.h"
+#include "core/Scene.h"
+#include "core/collision/BodyModels.h"
+#include "core/collision/MeshVerifier.h"
+#include "core/robot/Capabilities.h"
+#include "json/SceneJson.h"
+#include "lazydash/LazyDash.h"
+#include "lazydash/conflict/MotionConflictResolution.h"
+#include "lazydash/conflict/TaskConflictDetection.h"
+#include "lazydash/hypergraph/TaskHypergraph.h"
+#include "lazydash/query/MotionQuery.h"
+#include "lazydash/query/TaskHeuristic.h"
+#include "lazydash/query/TaskQuery.h"
 #include "lazydash/schedule/TimedSchedule.h"
-#include "lazydash/task/Capabilities.h"
-#include "lazydash/task/Heuristic.h"
-#include "lazydash/task/TaskConflictDetection.h"
-#include "lazydash/task/TaskHypergraph.h"
-#include "lazydash/task/TaskSearch.h"
-#include "lazydash/task/TransitionSampler.h"
+#include "lazydash/transition/TransitionSampler.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -24,7 +25,7 @@ using namespace lazydash;
 
 namespace {
 
-const auto kScenes = std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes";
+const auto kScenes = std::filesystem::path(LAZYDASH_SCENES);
 const auto kTestScenes = std::filesystem::path(LAZYDASH_TEST_SCENES);
 
 bool same(const std::vector<double> &a, const std::vector<double> &b, double tol = 1e-6) {
@@ -39,20 +40,20 @@ struct Optimistic {
     BodyModels models;
     Capabilities caps;
     TaskHypergraph hg;
-    Heuristic h;
-    DurationModel durations;
+    TaskHeuristic h;
+    TransitionDuration durations;
     MeshVerifier mesh;
     TransitionSampler sampler;
     TaskConflictDetection layer2;
-    MotionLayer layer3;
+    MotionQuery layer3;
     TaskSchedule st;
-    OptimisticSchedule sm;
+    MotionSchedule sm;
 
     explicit Optimistic(const std::string &file)
-        : scene(Scene::load((kScenes / file).string())), models(scene), caps(scene, scene.makeArms()),
+        : scene(loadScene((kScenes / file).string())), models(scene), caps(scene, scene.makeArms()),
           hg(TaskHypergraph::build(caps)), h(hg), durations(caps, hg), mesh(scene), sampler(hg, caps, models, mesh, 1),
           layer2(hg, sampler, models), layer3(hg, models, mesh) {
-        TaskSearch search(hg, h, durations);
+        TaskQuery search(hg, h, durations);
         st = *search.query({});
         const auto l2 = layer2.run(st);
         REQUIRE(l2.valid());
@@ -64,7 +65,7 @@ struct Optimistic {
 
 /// Two arms too far apart for a handover. They can pass a block on where both reach, on the table.
 Scene farApart() {
-    auto scene = Scene::load((kTestScenes / "tower-moves.json").string());
+    auto scene = loadScene((kTestScenes / "tower-moves.json").string());
     scene.arms[0].base.position.x() = -0.82;
     scene.arms[1].base.position.x() = 0.82;
     scene.placement_regions.clear();
@@ -144,7 +145,7 @@ TEST_CASE("The timed schedule respects D: order per arm and handover barriers") 
 }
 
 TEST_CASE("An arm picks up an object only after the other arm has put it down") {
-    const auto scene = Scene::load((kTestScenes / "cross-arm-pick.json").string());
+    const auto scene = loadScene((kTestScenes / "cross-arm-pick.json").string());
     int crossed = 0;
     for (std::uint64_t seed = 1; seed <= 4; ++seed) {
         INFO("seed " << seed);
@@ -166,7 +167,7 @@ TEST_CASE("An arm picks up an object only after the other arm has put it down") 
 TEST_CASE("A tower that keeps its order is moved by putting the upper block aside") {
     // The upper block blocks the pick of the lower one from its start and the place from its goal.
     // Neither arm can hold it meanwhile: each reaches one of the towers, and handovers take both.
-    auto scene = Scene::load((kTestScenes / "tower-moves.json").string());
+    auto scene = loadScene((kTestScenes / "tower-moves.json").string());
     for (const bool spots : {true, false}) { // on a parking spot of the scene, or anywhere on the table
         if (!spots)
             scene.placement_regions.clear();
@@ -189,7 +190,7 @@ TEST_CASE("A tower that keeps its order is moved by putting the upper block asid
 TEST_CASE("Two arms build one tower, each bringing a block from its own side") {
     // The arm that places the lower block stops in the way of the other one. That holds after this
     // place only: the plans in which the arm does something else next, or is not there yet, stay open.
-    auto scene = Scene::load((kTestScenes / "tower-moves.json").string());
+    auto scene = loadScene((kTestScenes / "tower-moves.json").string());
     const auto at = [](double x, double y, double z) {
         return Eigen::Isometry3d(Eigen::Translation3d(x, y, z));
     };
@@ -252,7 +253,7 @@ TEST_CASE("A task query that has used up its budget enlarges H_T, as a failed on
 TEST_CASE("After a change the conflict scan may resume where the schedule changed") {
     Optimistic o("paper/sorting-4robots-4objects.json");
     TimedSchedule before(o.sm, o.st, o.hg, o.models);
-    MotionConflicts layer4(o.hg, o.st, o.models, o.mesh);
+    MotionConflictResolution layer4(o.hg, o.st, o.models, o.mesh);
     const auto clean = layer4.resolve(before).clean;
     CHECK(before.sameUntil(before) > before.makespan());
     int found = 0;
@@ -283,7 +284,7 @@ TEST_CASE("After a change the conflict scan may resume where the schedule change
 TEST_CASE("Layer 4 resolves the optimistic schedule into a valid one, or feeds back") {
     Optimistic o("paper/sorting-4robots-4objects.json");
     TimedSchedule ts(o.sm, o.st, o.hg, o.models);
-    MotionConflicts layer4(o.hg, o.st, o.models, o.mesh);
+    MotionConflictResolution layer4(o.hg, o.st, o.models, o.mesh);
     const auto r = layer4.resolve(ts);
     WARN("layer 4: valid " << r.valid << ", h-h " << r.hh << ", h-v " << r.hv << ", waits " << r.timing_fixes
          << ", ARC " << r.arc_repairs << ", mesh conflicts " << r.mesh_conflicts << ", C_M " << r.cm.size()
@@ -300,7 +301,7 @@ TEST_CASE("Lazy-DaSH solves small scenes end to end, verified on meshes") {
                              kTestScenes / "sorting-4robots-4objects-s0.json", kTestScenes / "wall-2walls-4objects-s0.json"}) {
         const auto file = path.filename().string();
         INFO(file);
-        const auto scene = Scene::load(path.string());
+        const auto scene = loadScene(path.string());
         LazyDashParams params;
         params.time_limit = 600;
         LazyDash planner(scene, params);

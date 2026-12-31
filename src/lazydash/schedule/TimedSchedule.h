@@ -1,9 +1,9 @@
 #pragma once
 
-#include "lazydash/motion/OptimisticSchedule.h"
-#include "lazydash/robot/BodyModels.h"
-#include "lazydash/task/TaskHypergraph.h"
-#include "lazydash/task/TaskSearch.h"
+#include "core/collision/BodyModels.h"
+#include "lazydash/hypergraph/TaskHypergraph.h"
+#include "lazydash/schedule/MotionSchedule.h"
+#include "lazydash/schedule/TaskSchedule.h"
 
 #include "comotion/planning/Path.h"
 
@@ -30,7 +30,7 @@ struct TimedSegment {
 /// Objects rest until grasped, then follow the carrying arm's FK.
 class TimedSchedule {
 public:
-    TimedSchedule(const OptimisticSchedule &sm, const TaskSchedule &st, const TaskHypergraph &hg,
+    TimedSchedule(const MotionSchedule &sm, const TaskSchedule &st, const TaskHypergraph &hg,
                   const BodyModels &models, std::size_t resolution = 128, double vmax = 1.0);
 
     void retime();

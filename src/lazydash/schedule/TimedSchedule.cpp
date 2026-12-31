@@ -5,7 +5,7 @@
 
 namespace lazydash {
 
-TimedSchedule::TimedSchedule(const OptimisticSchedule &sm, const TaskSchedule &st,
+TimedSchedule::TimedSchedule(const MotionSchedule &sm, const TaskSchedule &st,
                              const TaskHypergraph &hg, const BodyModels &models,
                              std::size_t resolution, double vmax)
     : hg_(hg), models_(models), resolution_(resolution), vmax_(vmax), by_robot_(sm.by_robot),

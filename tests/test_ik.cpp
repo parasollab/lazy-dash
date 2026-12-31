@@ -1,6 +1,6 @@
-#include "lazydash/robot/IiwaIk.h"
-#include "lazydash/robot/Ur5eModel.h"
-#include "lazydash/robot/UrIk.h"
+#include "core/robot/ArmIk.h"
+#include "core/robot/IiwaIk.h"
+#include "core/robot/RobotModels.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -8,7 +8,7 @@
 #include <random>
 #include <sstream>
 
-using lazydash::UrIk;
+using lazydash::ArmIk;
 
 namespace {
 
@@ -36,18 +36,18 @@ bool sameAngles(const std::vector<double> &a, const std::vector<double> &b, doub
 
 TEST_CASE("The UR5e DH chain matches the URDF from base to tool0") {
     const auto arm = lazydash::makeUr5e({Eigen::Vector3d(-1.4, -0.7, 0.705), M_PI});
-    const UrIk ik(arm);
+    const ArmIk ik(arm);
     std::mt19937 rng(1);
     for (int i = 0; i < 200; ++i) {
         const auto q = randomConfig(rng);
         const Eigen::Isometry3d urdf = ik.linkPose(q, "base").inverse() * ik.linkPose(q, "tool0");
-        REQUIRE(samePose(urdf, UrIk::dhForward(lazydash::UrDh::ur5e(), q), 1e-6));
+        REQUIRE(samePose(urdf, ArmIk::dhForward(lazydash::UrDh::ur5e(), q), 1e-6));
     }
 }
 
 TEST_CASE("Analytic IK returns valid solutions that include the sampled configuration") {
     const auto arm = lazydash::makeUr5e({Eigen::Vector3d(0.3, 0.7, 0.705), M_PI});
-    UrIk ik(arm);
+    ArmIk ik(arm);
     ik.setJointLimits(std::vector<double>(6, -M_PI), std::vector<double>(6, M_PI));
     std::mt19937 rng(2);
     int checked = 0, max_solutions = 0;
@@ -58,7 +58,7 @@ TEST_CASE("Analytic IK returns valid solutions that include the sampled configur
         // Shoulder singularity: the wrist centre on the radius-d4 cylinder around
         // the base axis merges the two shoulder branches (asin near 1).
         const auto dh = lazydash::UrDh::ur5e();
-        const Eigen::Isometry3d T = UrIk::dhForward(dh, q);
+        const Eigen::Isometry3d T = ArmIk::dhForward(dh, q);
         const Eigen::Vector3d wrist = T.translation() - dh.d6 * T.linear().col(2);
         if (std::abs(wrist.head<2>().norm() - dh.d4) < 1e-3)
             continue;
@@ -90,7 +90,7 @@ TEST_CASE("Analytic IK returns valid solutions that include the sampled configur
 
 TEST_CASE("IK reports unreachable targets as having no solution") {
     const auto arm = lazydash::makeUr5e({});
-    const UrIk ik(arm);
+    const ArmIk ik(arm);
     Eigen::Isometry3d far = Eigen::Isometry3d::Identity();
     far.translation() = Eigen::Vector3d(2.0, 0.0, 0.5);
     CHECK(ik.solve(far).empty());
@@ -98,7 +98,7 @@ TEST_CASE("IK reports unreachable targets as having no solution") {
 
 TEST_CASE("With +-2 pi joint limits IK returns the equivalent closest to a reference") {
     const auto arm = lazydash::makeUr5e({});
-    UrIk ik(arm);
+    ArmIk ik(arm);
     const std::vector<double> lower = {-2 * M_PI, -2 * M_PI, -M_PI, -2 * M_PI, -2 * M_PI, -2 * M_PI};
     const std::vector<double> upper = {2 * M_PI, 2 * M_PI, M_PI, 2 * M_PI, 2 * M_PI, 2 * M_PI};
     ik.setJointLimits(lower, upper);
@@ -122,7 +122,7 @@ TEST_CASE("With +-2 pi joint limits IK returns the equivalent closest to a refer
 
 TEST_CASE("The iiwa kinematics match the URDF, and their inverse finds every configuration") {
     const auto arm = lazydash::makeIiwa14({Eigen::Vector3d(0.3, -0.7, 0.846), 0.5});
-    const UrIk ik(arm);
+    const ArmIk ik(arm);
     std::mt19937 rng(3);
     int found = 0, checked = 0;
     for (int i = 0; i < 100; ++i) {

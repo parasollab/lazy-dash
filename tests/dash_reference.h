@@ -1,13 +1,14 @@
 // For the tests of DaSH: scenes, and brute-force searches to compare its results with.
 #pragma once
 
-#include "lazydash/dash/Histories.h"
-#include "lazydash/dash/MotionHypergraph.h"
-#include "lazydash/dash/MotionPlan.h"
-#include "lazydash/robot/BodyModels.h"
-#include "lazydash/robot/Formation.h"
-#include "lazydash/robot/MeshVerifier.h"
-#include "lazydash/scene/Scene.h"
+#include "core/Scene.h"
+#include "core/collision/BodyModels.h"
+#include "core/collision/MeshVerifier.h"
+#include "core/robot/Formation.h"
+#include "dash/hypergraph/ExtendedHypergraph.h"
+#include "dash/hypergraph/MotionHypergraph.h"
+#include "dash/schedule/MotionSchedule.h"
+#include "json/SceneJson.h"
 
 #include <algorithm>
 #include <array>
@@ -48,12 +49,12 @@ struct World {
             hm.expand(kForever);
         while (hm.rounds() < rounds || (!hm.containsSolution() && hm.rounds() < 4));
     }
-    explicit World(const std::string &name) : World(Scene::load(testScene(name))) {}
+    explicit World(const std::string &name) : World(loadScene(testScene(name))) {}
 };
 
 /// Two arms and two blocks that start and end in the middle between them, no handoffs.
 inline Scene crowded(std::uint64_t seed) {
-    Scene scene = Scene::load(testScene("dash-cross-2objects"));
+    Scene scene = loadScene(testScene("dash-cross-2objects"));
     scene.params.handover_max_base_distance = 0;
     std::mt19937_64 rng(seed);
     std::uniform_real_distribution<double> x(-0.12, 0.12), y(-0.25, 0.25), yaw(-3.1, 3.1);
@@ -84,8 +85,8 @@ inline World withMoveOuts(int arms, int blocks, int rounds, std::uint64_t seed =
     return World(std::move(scene), seed, params, rounds);
 }
 inline Scene lab() {
-    return Scene::load((std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / "extra" / "lab" /
-                        "lab-inspection-2containers.json").string());
+    return loadScene((std::filesystem::path(LAZYDASH_SCENES) / "extra" / "lab" /
+                      "lab-inspection-2containers.json").string());
 }
 inline World oneContainer(int rounds) {
     Scene scene = lab();
@@ -134,7 +135,7 @@ private:
             key += std::to_string(o.vertex) + "," + std::to_string(o.id) + ":" + d.name + ";";
         if (!known_.insert(std::hash<std::string>{}(key)).second)
             return;
-        if (static_cast<int>(s.placements.size()) == hm_.taskSpace().objects()) {
+        if (static_cast<int>(s.placements.size()) == hm_.taskHypergraph().objects()) {
             std::string plan;
             Step cost = 0;
             for (const auto &[name, end] : s.placements) {
@@ -261,7 +262,7 @@ inline bool respected(const MotionHypergraph &hm, const TaskPlan &plan, const Sc
 /// checks. Shares no code with `ScheduledCbs` and `BodyConflicts`.
 class JointSearch {
 public:
-    JointSearch(const World &w, const MotionPlan &plan) : w_(w), plan_(plan) {
+    JointSearch(const World &w, const MotionSchedule &plan) : w_(w), plan_(plan) {
         tail_.assign(static_cast<std::size_t>(plan.size()), 0);
         for (int t = plan.size() - 1; t >= 0; --t)
             for (int later = t + 1; later < plan.size(); ++later) {
@@ -418,7 +419,7 @@ private:
     }
 
     const World &w_;
-    const MotionPlan &plan_;
+    const MotionSchedule &plan_;
     std::vector<Step> tail_; // least time from the end of a task to that of the last one
     std::map<ArmState, std::shared_ptr<const comotion::RobotModel>> models_;
     std::map<std::pair<std::uint64_t, std::uint64_t>, bool> arms_;

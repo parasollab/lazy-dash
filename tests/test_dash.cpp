@@ -1,16 +1,17 @@
 // DaSH, the baseline: its representation, task queries, conflict resolution and whole loop.
 #include "dash_reference.h"
 
-#include "lazydash/dash/BodyConflicts.h"
-#include "lazydash/dash/Dash.h"
-#include "lazydash/dash/GreedyQuery.h"
-#include "lazydash/dash/HyperpathQuery.h"
-#include "lazydash/dash/MotionPlan.h"
-#include "lazydash/dash/ScheduledCbs.h"
-#include "lazydash/dash/Sipp.h"
-#include "lazydash/robot/BodyModels.h"
-#include "lazydash/robot/MeshVerifier.h"
-#include "lazydash/scene/Scene.h"
+#include "core/Scene.h"
+#include "core/collision/BodyModels.h"
+#include "core/collision/MeshVerifier.h"
+#include "dash/Dash.h"
+#include "dash/conflict/BodyConflicts.h"
+#include "dash/conflict/ScheduledCbs.h"
+#include "dash/motion/Sipp.h"
+#include "dash/query/GreedyQuery.h"
+#include "dash/query/HyperpathQuery.h"
+#include "dash/schedule/MotionSchedule.h"
+#include "json/SceneJson.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -64,7 +65,7 @@ TEST_CASE("DaSH's task space has the sizes of the paper's Fig. 2") {
     const auto any = [](int, int) { return true; };
     const auto [robots, objects, vertices, arcs] = GENERATE(
         std::array{2, 4, 14, 24}, std::array{2, 8, 26, 48}, std::array{4, 4, 24, 80}, std::array{4, 8, 44, 160});
-    const TaskSpace ht(robots, objects, 1, any);
+    const dash::TaskHypergraph ht(robots, objects, 1, any);
     CHECK(ht.graph().numVertices() == vertices);
     CHECK(ht.graph().numArcs() == arcs);
 }
@@ -88,7 +89,7 @@ TEST_CASE("SIPP waits, takes detours and arrives late as its limits demand") {
 }
 
 TEST_CASE("The paper's durations count how far a held block travels and turns") {
-    const Scene scene = Scene::load(testScene("dash-cross-2objects"));
+    const Scene scene = loadScene(testScene("dash-cross-2objects"));
     const BodyModels models(scene);
     const MeshVerifier mesh(scene);
     RepresentationParams paper;
@@ -168,7 +169,7 @@ TEST_CASE("DaSH's queries find a plan whenever there is one that respects the co
         return; // one arm is never in its own way
     const World w = world == 0 ? withMoveOuts(1, 2, 2) : world == 1 ? withMoveOuts(2, 2, 2) : oneContainer(3);
     const auto &g = w.hm.graph();
-    const Histories histories(w.hm);
+    const ExtendedHypergraph histories(w.hm);
     const auto shareBody = [&](Occupant a, Occupant b) { // then they never meet
         const auto bodies = [&](Occupant o) {
             std::vector<int> found;
@@ -414,7 +415,7 @@ TEST_CASE("DaSH's conflict geometry agrees with checking every timestep") {
 
 /// Resolves the conflicts of a task plan and compares the makespan with the joint search.
 void checkOptimal(const World &w, BodyConflicts &conflicts, const TaskPlan &plan, int &delayed, int &exclusive) {
-    const MotionPlan tasks(w.hm, plan);
+    const dash::MotionSchedule tasks(w.hm, plan);
     const auto result = ScheduledCbs(w.hm, conflicts, {.max_nodes = 0})
                             .solve(tasks, kNever, Clock::now() + std::chrono::seconds(5));
     if (result.outcome == ScheduledCbs::Outcome::OutOfTime)
@@ -497,7 +498,7 @@ TEST_CASE("DaSH's conflict resolution gives up on a task plan, later each time")
         std::unordered_set<std::uint64_t> returned;
         const auto plan = HyperpathQuery(w.hm, kNone, returned).next(kForever);
         REQUIRE(plan);
-        const MotionPlan tasks(w.hm, *plan);
+        const dash::MotionSchedule tasks(w.hm, *plan);
         const auto best = ScheduledCbs(w.hm, conflicts, {.max_nodes = 0}).solve(tasks, kNever, kForever);
         ScheduledCbs limited(w.hm, conflicts, {.max_nodes = 1});
         for (int attempt = 1;; ++attempt) {
@@ -559,7 +560,7 @@ TEST_CASE("DaSH fails when a query needs too much memory") {
 
 TEST_CASE("DaSH's representation grows when no task plan is left, or after a single attempt if asked to") {
     // Every task plan of the shelf fails until the blocks behind go first.
-    const auto scene = Scene::load(testScene("dash-shelving-4objects"));
+    const auto scene = loadScene(testScene("dash-shelving-4objects"));
     const auto run = [&](DashParams params) {
         const auto r = Dash(scene, params).solve();
         int plans = 0, constraints = 0, most = 0, rounds = 0; // per round, and in all
@@ -624,7 +625,7 @@ TEST_CASE("DaSH puts objects down in between at sampled poses, which only its H_
         const auto &x = g.vertex(v);
         if (x.pose <= 0 || x.goal)
             continue;
-        CHECK(x.element == w.hm.taskSpace().object(x.object)); // the same element as at its start
+        CHECK(x.element == w.hm.taskHypergraph().object(x.object)); // the same element as at its start
         const auto p = w.hm.position(v);
         CHECK(std::any_of(scene.placement_regions.begin(), scene.placement_regions.end(), [&](const auto &region) {
             return (region.object < 0 || region.object == x.object) && p.x() >= region.min.x() - 1e-9 &&
@@ -652,7 +653,7 @@ TEST_CASE("DaSH solves small problems, MM-DaSH at most at the cost of Greedy-MM-
         {"dash-rand-4objects", false, false},
     }));
     CAPTURE(name, paper_durations, margin);
-    const auto scene = Scene::load(testScene(name));
+    const auto scene = loadScene(testScene(name));
     DashParams params;
     params.time_limit = 100;
     params.representation.paper_durations = paper_durations;

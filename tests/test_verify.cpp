@@ -1,9 +1,9 @@
 // The failure path of two-level validity: a schedule the sphere model accepts
-// but the meshes reject is caught by MeshVerifier and repaired by ScheduledARC
+// but the meshes reject is caught by MeshVerifier and repaired by ArcRepair
 // on the verification model.
-#include "lazydash/robot/MeshVerifier.h"
-#include "lazydash/robot/Ur5eModel.h"
-#include "lazydash/schedule/ScheduledARC.h"
+#include "core/collision/MeshVerifier.h"
+#include "core/motion/ArcRepair.h"
+#include "core/robot/RobotModels.h"
 
 #include "comotion/collision/ConflictChecker.h"
 #include "comotion/planning/MultiRobotProblem.h"
@@ -48,8 +48,8 @@ TEST_CASE("A conflict the spheres miss is found on meshes and repaired on meshes
     const lazydash::BasePose right{Eigen::Vector3d(0.7, 0.0, 0.0), M_PI};
     // Unpadded spheres, so that misses exist to be found.
     const auto sph_a = lazydash::makeUr5e(left), sph_b = lazydash::makeUr5e(right);
-    const auto mesh_a = lazydash::makeUr5e(left, lazydash::Ur5eGeometry::Meshes);
-    const auto mesh_b = lazydash::makeUr5e(right, lazydash::Ur5eGeometry::Meshes);
+    const auto mesh_a = lazydash::makeUr5e(left, lazydash::RobotGeometry::Meshes);
+    const auto mesh_b = lazydash::makeUr5e(right, lazydash::RobotGeometry::Meshes);
     const std::vector<const comotion::RobotModel *> spheres = {sph_a.get(), sph_b.get()};
     const std::vector<const comotion::RobotModel *> meshes = {mesh_a.get(), mesh_b.get()};
 
@@ -87,13 +87,13 @@ TEST_CASE("A conflict the spheres miss is found on meshes and repaired on meshes
     REQUIRE(conflict.has_value());
     CHECK(conflict->scope == comotion::ConflictScope::InterRobot);
 
-    // Repair on the verification model: ScheduledARC on an Fcl problem.
+    // Repair on the verification model: ArcRepair on an Fcl problem.
     auto problem = std::make_shared<comotion::MultiRobotProblem>(CollisionChecker::Backend::Fcl);
     problem->setResolution(64);
     problem->setVmax(1.0);
     problem->addRobot(mesh_a, paths[0].front(), paths[0].back());
     problem->addRobot(mesh_b, paths[1].front(), paths[1].back());
-    lazydash::ScheduledARC arc;
+    lazydash::ArcRepair arc;
     arc.setProblem(problem);
     arc.setPlanningSeed(3);
     const auto outcome = arc.repairPaths(paths, 60.0, 20);

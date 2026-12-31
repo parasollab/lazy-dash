@@ -1,8 +1,9 @@
 # Third-party notices
 
-Lazy-DaSH is under the BSD 3-Clause license in `LICENSE`. The robot models in
-`resources/ur5e_hande/`, whose gripper `resources/gantry_hande/` shares, use files and data of
-other projects, which keep their licenses:
+Lazy-DaSH is under the BSD 3-Clause license in `LICENSE`. The robot models in `src/core/robot/models/`
+use files and data of other projects, which keep their licenses.
+
+`ur5e_hande/`, whose gripper `gantry_hande/` shares:
 
 - UR5e (`meshes/ur_description/` and the arm in the URDF): `ur_description` in
   [ros-industrial/universal_robot](https://github.com/ros-industrial/universal_robot), BSD 3-Clause
@@ -13,7 +14,7 @@ other projects, which keep their licenses:
 The visual meshes (`.dae`) are unchanged copies. The UR5e's collision meshes (`.obj`) are converted
 from its `.stl` files, and `meshes/collision_hulls/` holds convex hulls of the Hand-E meshes.
 
-`resources/iiwa14_suction/` (meshes, kinematics and most collision spheres): the KUKA iiwa 14 of
+`iiwa14_suction/` (meshes, kinematics and most collision spheres): the KUKA iiwa 14 of
 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), which derives from
 [Drake](https://github.com/RobotLocomotion/drake), BSD 3-Clause (`LICENSES/drake-BSD-3-Clause.txt`).
 The meshes are converted to `.stl`.

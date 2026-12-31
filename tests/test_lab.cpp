@@ -1,10 +1,11 @@
 // Lab inspection: 3-axis gantries, and lids that must be parked while a tool inspects
 // what they cover. It uses the planner's ordinary picks, places and move-outs.
-#include "lazydash/planning/LazyDash.h"
-#include "lazydash/robot/BodyModels.h"
-#include "lazydash/robot/UrIk.h"
-#include "lazydash/scene/Scene.h"
-#include "lazydash/task/Capabilities.h"
+#include "core/Scene.h"
+#include "core/collision/BodyModels.h"
+#include "core/robot/ArmIk.h"
+#include "core/robot/Capabilities.h"
+#include "json/SceneJson.h"
+#include "lazydash/LazyDash.h"
 
 #include "comotion/collision/CollisionChecker.h"
 
@@ -25,8 +26,8 @@ using comotion::CollisionChecker;
 namespace {
 
 Scene lab(int containers) {
-    return Scene::load((std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / "extra" / "lab" /
-                        ("lab-inspection-" + std::to_string(containers) + "containers.json")).string());
+    return loadScene((std::filesystem::path(LAZYDASH_SCENES) / "extra" / "lab" /
+                      ("lab-inspection-" + std::to_string(containers) + "containers.json")).string());
 }
 
 Eigen::Vector3d point(const std::vector<double> &p) { return {p[0], p[1], p[2]}; }
@@ -51,7 +52,7 @@ TEST_CASE("Gantry IK inverts the model's FK for both base orientations") {
     REQUIRE(arms.size() == 2);
     const std::vector<double> q{0.4, -0.2, 0.15};
     for (std::size_t r = 0; r < arms.size(); ++r) {
-        UrIk ik(arms[r]);
+        ArmIk ik(arms[r]);
         ik.setJointLimits(scene.arms[r].lower, scene.arms[r].upper);
         // At joint values (x, y, z) the grasp centre, 0.15 m below the flange, is at (x, y, z).
         const double side = r == 0 ? 1.0 : -1.0;

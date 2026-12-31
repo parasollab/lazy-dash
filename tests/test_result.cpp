@@ -1,6 +1,7 @@
 // The CoMotion viewer result written for a run.
-#include "lazydash/planning/ResultJson.h"
-#include "lazydash/scene/Scene.h"
+#include "core/Scene.h"
+#include "json/ResultJson.h"
+#include "json/SceneJson.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
@@ -12,7 +13,7 @@
 using namespace lazydash;
 
 TEST_CASE("The result JSON has the viewer's robots, paths and obstacles, plus lazydash stats") {
-    const auto scene = Scene::load(LAZYDASH_TEST_SCENES "/wall-2walls-4objects-s0.json");
+    const auto scene = loadScene(LAZYDASH_TEST_SCENES "/wall-2walls-4objects-s0.json");
     LazyDashResult result;
     result.success = true;
     result.stats.makespan = 9;
@@ -52,13 +53,13 @@ TEST_CASE("The result JSON has the viewer's robots, paths and obstacles, plus la
 TEST_CASE("The result names the URDF of each robot type") {
     for (const auto &[file, type, joints] :
          {std::tuple{"paper/wall-2walls-4objects.json", "ur5e_hande", 6u}, {"extra/lab/lab-inspection-2containers.json", "gantry_hande", 3u}}) {
-        const auto scene = Scene::load((std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes" / file).string());
+        const auto scene = loadScene((std::filesystem::path(LAZYDASH_SCENES) / file).string());
         const auto doc = nlohmann::json::parse(resultJson(scene, LazyDashResult{}));
         const auto &arm = doc.at("robots").at(0);
         CHECK(arm.at("robot_type") == type);
         CHECK(arm.at("joint_names").size() == joints);
         const auto urdf = arm.at("urdf_path").get<std::string>();
-        CHECK(urdf == "resources/" + std::string(type) + "/" + type + ".urdf");
-        CHECK(std::filesystem::exists(std::filesystem::path(LAZYDASH_RESOURCE_DIR).parent_path() / urdf));
+        CHECK(urdf == "src/core/robot/models/" + std::string(type) + "/" + type + ".urdf");
+        CHECK(std::filesystem::exists(std::filesystem::path(LAZYDASH_SCENES).parent_path() / urdf));
     }
 }

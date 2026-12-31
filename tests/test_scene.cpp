@@ -1,5 +1,6 @@
-#include "lazydash/robot/UrIk.h"
-#include "lazydash/scene/Scene.h"
+#include "core/Scene.h"
+#include "core/robot/ArmIk.h"
+#include "json/SceneJson.h"
 
 #include "comotion/collision/CollisionChecker.h"
 
@@ -15,7 +16,7 @@ using comotion::CollisionChecker;
 
 namespace {
 
-const std::filesystem::path kScenes = std::filesystem::path(LAZYDASH_RESOURCE_DIR) / "scenes";
+const std::filesystem::path kScenes = LAZYDASH_SCENES;
 
 std::vector<std::filesystem::path> sceneFiles() {
     std::vector<std::filesystem::path> files;
@@ -45,7 +46,7 @@ int reachingArms(const lazydash::Scene &scene,
         const auto &spec = scene.arms[a];
         if ((object.translation() - spec.base.position).head<2>().norm() > scene.params.robot_range)
             continue;
-        lazydash::UrIk ik(arms[a]);
+        lazydash::ArmIk ik(arms[a]);
         ik.setJointLimits(spec.lower, spec.upper);
         const auto grasps = scene.graspSet(*arms[a]);
         bool ok = true;
@@ -67,7 +68,7 @@ TEST_CASE("Every shipped scene loads and its start state is collision free") {
     REQUIRE(files.size() > 100);
     for (const auto &file : files) {
         INFO(file.filename().string());
-        const auto scene = lazydash::Scene::load(file.string());
+        const auto scene = lazydash::loadScene(file.string());
         REQUIRE_FALSE(scene.arms.empty());
         REQUIRE_FALSE(scene.objects.empty());
         // Two grasps; the Shelf-wall scenes add their quarter turns, the Lab inspection scenes the tool. In Lab
@@ -99,7 +100,7 @@ TEST_CASE("Every shipped scene loads and its start state is collision free") {
 
 TEST_CASE("The converted Sorting: 4 robots scene keeps the paper's poses") {
     const auto scene =
-        lazydash::Scene::load((kScenes / "paper" / "sorting-4robots-4objects.json").string());
+        lazydash::loadScene((kScenes / "paper" / "sorting-4robots-4objects.json").string());
     REQUIRE(scene.arms.size() == 4);
     CHECK_THAT(scene.arms[0].base.position.x(), WithinAbs(-1.4, 1e-9));
     CHECK_THAT(scene.arms[0].base.position.y(), WithinAbs(-0.7, 1e-9));
@@ -141,7 +142,7 @@ TEST_CASE("Blocks are graspable: upright from above, flipped blocks need the oth
                              "sorting-4robots-40objects.json",
                              "wall-2walls-16objects.json"}) {
         INFO(name);
-        const auto scene = lazydash::Scene::load((kScenes / "paper" / name).string());
+        const auto scene = lazydash::loadScene((kScenes / "paper" / name).string());
         CollisionChecker cc(CollisionChecker::Backend::Spheres);
         scene.applyObstacles(cc);
         const auto arms = scene.makeArms();

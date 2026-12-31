@@ -1,7 +1,7 @@
 build*/
-external/comotion/
+src/external/comotion/
 __pycache__/
 *.pyc
 *.so
 results/
-resources/scenes/mine/
+scenes/mine/

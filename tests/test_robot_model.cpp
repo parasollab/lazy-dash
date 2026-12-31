@@ -1,5 +1,5 @@
-#include "lazydash/robot/Formation.h"
-#include "lazydash/robot/Ur5eModel.h"
+#include "core/robot/Formation.h"
+#include "core/robot/RobotModels.h"
 
 #include "comotion/collision/CollisionChecker.h"
 #include "comotion/collision/ConflictChecker.h"
@@ -67,7 +67,7 @@ void addClutter(CollisionChecker &cc, std::mt19937 &rng) {
 } // namespace
 
 TEST_CASE("UR5e model has 6 prefixed arm joints and is not mistaken for CoMotion's UR5") {
-    for (auto geometry : {lazydash::Ur5eGeometry::Meshes, lazydash::Ur5eGeometry::Spheres}) {
+    for (auto geometry : {lazydash::RobotGeometry::Meshes, lazydash::RobotGeometry::Spheres}) {
         const auto arm = lazydash::makeUr5e({}, geometry);
         REQUIRE(arm->numJoints() == 6);
         CHECK(arm->activeJointNames().front() == "ur5e_shoulder_pan_joint");
@@ -93,7 +93,7 @@ TEST_CASE("UR5e forward kinematics matches the DH zero pose and the base transfo
 
 TEST_CASE("Home configuration is collision free on a table, spheres and meshes") {
     const auto spheres = lazydash::makeUr5e({});
-    const auto meshes = lazydash::makeUr5e({}, lazydash::Ur5eGeometry::Meshes);
+    const auto meshes = lazydash::makeUr5e({}, lazydash::RobotGeometry::Meshes);
     CollisionChecker sphere_cc(kSpheres), fcl_cc(kFcl);
     for (auto *cc : {&sphere_cc, &fcl_cc})
         cc->setCylinderObstacles(
@@ -104,7 +104,7 @@ TEST_CASE("Home configuration is collision free on a table, spheres and meshes")
 
 TEST_CASE("Sphere model agrees with the mesh model") {
     const auto spheres = lazydash::makeUr5e({});
-    const auto meshes = lazydash::makeUr5e({}, lazydash::Ur5eGeometry::Meshes);
+    const auto meshes = lazydash::makeUr5e({}, lazydash::RobotGeometry::Meshes);
     CollisionChecker sphere_cc(kSpheres), fcl_cc(kFcl);
     std::mt19937 clutter(3), clutter_copy(3), rng(5);
     addClutter(sphere_cc, clutter);
@@ -130,9 +130,9 @@ TEST_CASE("Sphere model agrees with the mesh model") {
 }
 
 TEST_CASE("Collision checking throughput", "[benchmark]") {
-    for (auto geometry : {lazydash::Ur5eGeometry::Spheres, lazydash::Ur5eGeometry::Meshes}) {
+    for (auto geometry : {lazydash::RobotGeometry::Spheres, lazydash::RobotGeometry::Meshes}) {
         const auto arm = lazydash::makeUr5e({}, geometry);
-        const bool use_spheres = geometry == lazydash::Ur5eGeometry::Spheres;
+        const bool use_spheres = geometry == lazydash::RobotGeometry::Spheres;
         CollisionChecker cc(use_spheres ? kSpheres : kFcl);
         std::mt19937 rng(3);
         addClutter(cc, rng);

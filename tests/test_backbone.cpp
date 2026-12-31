@@ -1,7 +1,7 @@
 // The CoMotion pieces Lazy-DaSH builds on, with the UR5e model: single-arm
 // planning, conflict scanning, and ARC repair of a given schedule.
-#include "lazydash/robot/Ur5eModel.h"
-#include "lazydash/schedule/ScheduledARC.h"
+#include "core/motion/ArcRepair.h"
+#include "core/robot/RobotModels.h"
 
 #include "comotion/collision/ConflictChecker.h"
 #include "comotion/planning/CompositeRRT.h"
@@ -71,11 +71,11 @@ TEST_CASE("A spawned single-arm problem is solved by CoMotion CompositeRRT") {
     CollisionChecker fcl(CollisionChecker::Backend::Fcl);
     fcl.setObstacles(problem->collisionChecker().obstacles());
     fcl.setCylinderObstacles(problem->collisionChecker().cylinders());
-    const auto meshes = lazydash::makeUr5e({}, lazydash::Ur5eGeometry::Meshes);
+    const auto meshes = lazydash::makeUr5e({}, lazydash::RobotGeometry::Meshes);
     WARN("sphere-planned path valid on meshes: " << fcl.isRobotPathValid(*meshes, paths[0]));
 }
 
-TEST_CASE("ScheduledARC repairs two arms that sweep through each other at the same time") {
+TEST_CASE("ArcRepair repairs two arms that sweep through each other at the same time") {
     comotion::seedOmplGlobalFromUserPlanningSeed(1);
     auto problem = std::make_shared<MultiRobotProblem>(CollisionChecker::Backend::Spheres);
     problem->setResolution(64);
@@ -98,7 +98,7 @@ TEST_CASE("ScheduledARC repairs two arms that sweep through each other at the sa
     const auto initial = checker.findConflict(schedule, robots);
     REQUIRE(initial.has_value());
 
-    lazydash::ScheduledARC arc;
+    lazydash::ArcRepair arc;
     arc.setProblem(problem);
     arc.setPlanningSeed(1);
     const auto outcome = arc.repairPaths(schedule, 30.0, 20);

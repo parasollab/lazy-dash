@@ -1,10 +1,11 @@
 // Results browser: curves against the paper's runs, from the results.json written by
-// experiments/aggregate_results.py. Medians over solved runs with interquartile bands.
+// experiments/aggregate_results.py. Means over solved runs with their 95% confidence intervals.
 import { $, h, fmt, debounce, flash, initTheme, fileInput, dropFiles, fileSelect, fetchText, query, setQuery } from "./common/util.js";
 import { linePlot, domain, SERIES_COLORS } from "./common/chart.js";
 
 initTheme($("theme"));
 const DEFAULT = "results/paper/results.json";
+const MEAN = "Mean over solved runs; the band is its 95% confidence interval, from three runs on";
 const VIEWS = [
   ["times", "Times"], ["sizes", "Sizes"], ["success", "Success"], ["makespan", "Makespan"], ["table", "Table"],
 ];
@@ -25,7 +26,7 @@ try { const v = (location.hash || "").slice(1); if (VIEWS.some(([k]) => k === v)
 function load(text, name, path) {
   let d;
   try { d = JSON.parse(text); } catch (e) { return flash(`Not JSON: ${e.message}`); }
-  if (d.format !== "lazydash.results/1" || !Array.isArray(d.families)) return flash("Not an aggregate_results.py file (format lazydash.results/1).");
+  if (d.format !== "lazydash.results/2" || !Array.isArray(d.families)) return flash("Not a results.json of this version: make it with experiments/aggregate_results.py.");
   DATA = d;
   hidden.series.clear();
   hidden.families.clear();
@@ -113,9 +114,13 @@ function wrapView(main, metric, o, note) {
 
 function tableView(main) {
   const ss = visibleSeries();
-  const cols = [["success", "success", p => p.success == null ? null : `${fmt(100 * p.success, 0)}%`],
-    ["time s", "total", p => p.total && fmt(p.total[0], 1)], ["makespan", "makespan", p => p.makespan && fmt(p.makespan[0], 0)],
-    ["H_T V", "htv", p => p.htv && fmt(p.htv[0], 0)], ["runs", "runs", p => p.runs]];
+  const mean = (m, digits) => p => {
+    if (!p[m]) return null;
+    const [value, low, high] = p[m].map(v => fmt(v, p[m][0] < 1 ? 2 : digits));
+    return [value, p[m][1] != null ? h("span", { class: "ci" }, ` (${low} to ${high})`) : ""];
+  };
+  const cols = [["success", p => p.success == null ? null : `${fmt(100 * p.success, 0)}%`],
+    ["time s", mean("total", 1)], ["makespan", mean("makespan", 0)], ["H_T V", p => p.htv && fmt(p.htv[0], 0)], ["runs", p => p.runs]];
   const head1 = h("tr", {}, h("th", { class: "l", rowspan: 2 }, "scene"), h("th", { rowspan: 2 }, "objects"),
     ...ss.map(s => h("th", { class: "grp", colspan: cols.length }, s.label)));
   const head2 = h("tr", {}, ...ss.flatMap(() => cols.map(([label], i) => h("th", { class: i ? null : "first" }, label))));
@@ -125,10 +130,10 @@ function tableView(main) {
     for (const n of ns) body.push(h("tr", {}, h("td", { class: "fam-l" }, fam.label), h("td", {}, String(n)),
       ...ss.flatMap(s => {
         const p = (fam.points[s.id] || []).find(q => q.objects === n);
-        return cols.map(([, , f], i) => h("td", { class: i ? null : "first" }, p ? (f(p) ?? "-") : "-"));
+        return cols.map(([, f], i) => h("td", { class: i ? null : "first" }, p ? (f(p) ?? "-") : "-"));
       })));
   }
-  main.append(h("p", { class: "note" }, `Medians over solved runs. Makespan in the paper's timesteps (ours divided by ${DATA.paper_step}).`),
+  main.append(h("p", { class: "note" }, `Means over solved runs, and their 95% confidence intervals from three runs on. Makespan in the paper's timesteps (ours divided by ${DATA.paper_step}).`),
     h("div", { class: "tablebox" }, h("table", {}, h("thead", {}, head1, head2), h("tbody", {}, ...body))));
 }
 
@@ -138,10 +143,10 @@ function render() {
   if (!DATA) return;
   if (!visibleSeries().length || !visibleFamilies().length) return main.append(h("p", { class: "empty" }, "Select at least one series and one scene."));
   const dash = DATA.series.some(s => s.label.includes("MM-DaSH")) ? " DaSH plans every motion first (solid) and then searches them for a plan (dashed)." : "";
-  if (view === "times") gridView(main, TIME_COLS, `Planning time by stage, as in the paper's Fig. 8. Median over solved runs, band = interquartile range, log y shared across a row. In (1) dashed is task planning and solid is motion planning, for every series.${dash}`);
-  else if (view === "sizes") gridView(main, SIZE_COLS, "Representation sizes, as in the paper's Fig. 7. Median over solved runs, band = interquartile range, log y shared across a row.");
+  if (view === "times") gridView(main, TIME_COLS, `Planning time by stage, as in the paper's Fig. 8. ${MEAN}. Log y shared across a row. In (1) dashed is task planning and solid is motion planning, for every series.${dash}`);
+  else if (view === "sizes") gridView(main, SIZE_COLS, `Representation sizes, as in the paper's Fig. 7. ${MEAN}. Log y shared across a row.`);
   else if (view === "success") wrapView(main, "success", { y: [0, 105], unit: "%", digits: 0 }, "Share of runs solved within the time limit.");
-  else if (view === "makespan") wrapView(main, "makespan", { unit: "", digits: 0 }, `Makespan in the paper's timesteps (ours divided by ${DATA.paper_step}). Median over solved runs, band = interquartile range.`);
+  else if (view === "makespan") wrapView(main, "makespan", { unit: "", digits: 0 }, `Makespan in the paper's timesteps (ours divided by ${DATA.paper_step}). ${MEAN}.`);
   else tableView(main);
 }
 addEventListener("resize", debounce(render, 150));

@@ -1,0 +1,5823 @@
+{
+ "format": "lazydash.scene/1",
+ "name": "packing-4robots-12-s0",
+ "environment": {
+  "min": [
+   -1.0,
+   -1.4,
+   0.0
+  ],
+  "max": [
+   2.2,
+   1.4,
+   2.5
+  ]
+ },
+ "obstacles": [
+  {
+   "id": "table",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.0,
+    0.3375
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 2.126029,
+   "half_height": 0.3475
+  },
+  {
+   "id": "tote_0_xlo_0",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.689615
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_1",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.698846
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_2",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.708077
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_3",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.717308
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_4",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.726538
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_5",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.735769
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_6",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.745
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_7",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.754231
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_8",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.763462
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_9",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.772692
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_10",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.781923
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_11",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.791154
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xlo_12",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    -0.6,
+    0.800385
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_0",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.689615
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_1",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.698846
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_2",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.708077
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_3",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.717308
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_4",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.726538
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_5",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.735769
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_6",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.745
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_7",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.754231
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_8",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.763462
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_9",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.772692
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_10",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.781923
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_11",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.791154
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_xhi_12",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    -0.6,
+    0.800385
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_0",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.689615
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_1",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.698846
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_2",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.708077
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_3",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.717308
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_4",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.726538
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_5",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.735769
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_6",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.745
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_7",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.754231
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_8",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.763462
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_9",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.772692
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_10",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.781923
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_11",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.791154
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_ylo_12",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.785,
+    0.800385
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_0",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.689615
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_1",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.698846
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_2",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.708077
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_3",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.717308
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_4",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.726538
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_5",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.735769
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_6",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.745
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_7",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.754231
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_8",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.763462
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_9",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.772692
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_10",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.781923
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_11",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.791154
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_0_yhi_12",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    -0.415,
+    0.800385
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "box_0_xlo_0",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.689643
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_1",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.698929
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_2",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.708214
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_3",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.7175
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_4",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.726786
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_5",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.736071
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_6",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.745357
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_7",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.754643
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_8",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.763929
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_9",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.773214
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_10",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.7825
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_11",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.791786
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_12",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.801071
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xlo_13",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    -0.6,
+    0.810357
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_0",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.689643
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_1",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.698929
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_2",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.708214
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_3",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.7175
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_4",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.726786
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_5",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.736071
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_6",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.745357
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_7",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.754643
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_8",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.763929
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_9",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.773214
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_10",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.7825
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_11",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.791786
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_12",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.801071
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_xhi_13",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    -0.6,
+    0.810357
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_0",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.689643
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_1",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.698929
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_2",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.708214
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_3",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.7175
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_4",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.726786
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_5",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.736071
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_6",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.745357
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_7",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.754643
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_8",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.763929
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_9",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.773214
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_10",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.7825
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_11",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.791786
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_12",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.801071
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_ylo_13",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.755,
+    0.810357
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_0",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.689643
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_1",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.698929
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_2",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.708214
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_3",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.7175
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_4",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.726786
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_5",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.736071
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_6",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.745357
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_7",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.754643
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_8",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.763929
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_9",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.773214
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_10",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.7825
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_11",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.791786
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_12",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.801071
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_0_yhi_13",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    -0.445,
+    0.810357
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "tote_1_xlo_0",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.689615
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_1",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.698846
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_2",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.708077
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_3",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.717308
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_4",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.726538
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_5",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.735769
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_6",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.745
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_7",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.754231
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_8",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.763462
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_9",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.772692
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_10",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.781923
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_11",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.791154
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xlo_12",
+   "type": "cylinder",
+   "center": [
+    -0.635,
+    0.6,
+    0.800385
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_0",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.689615
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_1",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.698846
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_2",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.708077
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_3",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.717308
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_4",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.726538
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_5",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.735769
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_6",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.745
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_7",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.754231
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_8",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.763462
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_9",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.772692
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_10",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.781923
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_11",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.791154
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_xhi_12",
+   "type": "cylinder",
+   "center": [
+    -0.265,
+    0.6,
+    0.800385
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_0",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.689615
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_1",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.698846
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_2",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.708077
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_3",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.717308
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_4",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.726538
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_5",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.735769
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_6",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.745
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_7",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.754231
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_8",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.763462
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_9",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.772692
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_10",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.781923
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_11",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.791154
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_ylo_12",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.415,
+    0.800385
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_0",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.689615
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_1",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.698846
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_2",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.708077
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_3",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.717308
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_4",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.726538
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_5",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.735769
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_6",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.745
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_7",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.754231
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_8",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.763462
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_9",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.772692
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_10",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.781923
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_11",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.791154
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "tote_1_yhi_12",
+   "type": "cylinder",
+   "center": [
+    -0.45,
+    0.785,
+    0.800385
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006805,
+   "half_height": 0.18
+  },
+  {
+   "id": "box_1_xlo_0",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.689643
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_1",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.698929
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_2",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.708214
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_3",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.7175
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_4",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.726786
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_5",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.736071
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_6",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.745357
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_7",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.754643
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_8",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.763929
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_9",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.773214
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_10",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.7825
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_11",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.791786
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_12",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.801071
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xlo_13",
+   "type": "cylinder",
+   "center": [
+    1.495,
+    0.6,
+    0.810357
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_0",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.689643
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_1",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.698929
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_2",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.708214
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_3",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.7175
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_4",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.726786
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_5",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.736071
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_6",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.745357
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_7",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.754643
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_8",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.763929
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_9",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.773214
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_10",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.7825
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_11",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.791786
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_12",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.801071
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_xhi_13",
+   "type": "cylinder",
+   "center": [
+    1.805,
+    0.6,
+    0.810357
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_0",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.689643
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_1",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.698929
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_2",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.708214
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_3",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.7175
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_4",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.726786
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_5",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.736071
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_6",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.745357
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_7",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.754643
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_8",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.763929
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_9",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.773214
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_10",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.7825
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_11",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.791786
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_12",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.801071
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_ylo_13",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.445,
+    0.810357
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_0",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.689643
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_1",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.698929
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_2",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.708214
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_3",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.7175
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_4",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.726786
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_5",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.736071
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_6",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.745357
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_7",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.754643
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_8",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.763929
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_9",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.773214
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_10",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.7825
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_11",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.791786
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_12",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.801071
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "box_1_yhi_13",
+   "type": "cylinder",
+   "center": [
+    1.65,
+    0.755,
+    0.810357
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "radius": 0.006823,
+   "half_height": 0.15
+  },
+  {
+   "id": "partition_0",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -1.182857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_1",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -1.148571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_2",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -1.114286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_3",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -1.08,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_4",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -1.045714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_5",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -1.011429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_6",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.977143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_7",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.942857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_8",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.908571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_9",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.874286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_10",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.84,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_11",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.805714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_12",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.771429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_13",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.737143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_14",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.702857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_15",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.668571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_16",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.634286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_17",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.6,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_18",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.565714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_19",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.531429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_20",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.497143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_21",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.462857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_22",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.428571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_23",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.394286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_24",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.36,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_25",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.325714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_26",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.291429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_27",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.257143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_28",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.222857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_29",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.188571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_30",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.154286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_31",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.12,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_32",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.085714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_33",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.051429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_34",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    -0.017143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_35",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.017143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_36",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.051429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_37",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.085714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_38",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.12,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_39",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.154286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_40",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.188571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_41",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.222857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_42",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.257143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_43",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.291429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_44",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.325714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_45",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.36,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_46",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.394286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_47",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.428571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_48",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.462857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_49",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.497143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_50",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.531429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_51",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.565714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_52",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.6,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_53",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.634286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_54",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.668571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_55",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.702857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_56",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.737143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_57",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.771429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_58",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.805714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_59",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.84,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_60",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.874286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_61",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.908571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_62",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.942857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_63",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    0.977143,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_64",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    1.011429,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_65",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    1.045714,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_66",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    1.08,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_67",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    1.114286,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_68",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    1.148571,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  },
+  {
+   "id": "partition_69",
+   "type": "cylinder",
+   "center": [
+    0.6,
+    1.182857,
+    0.91
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius": 0.019846,
+   "half_height": 0.225
+  }
+ ],
+ "robots": [
+  {
+   "type": "ur5e_hande",
+   "name": "picker_0",
+   "base": {
+    "position": [
+     0.0,
+     -0.6,
+     0.705
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "start": [
+    0.0,
+    -1.570796,
+    1.570796,
+    1.570796,
+    1.570796,
+    0.0
+   ],
+   "joint_limits": {
+    "lower": [
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793
+    ],
+    "upper": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ]
+   }
+  },
+  {
+   "type": "ur5e_hande",
+   "name": "picker_1",
+   "base": {
+    "position": [
+     0.0,
+     0.6,
+     0.705
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "start": [
+    0.0,
+    -1.570796,
+    1.570796,
+    1.570796,
+    1.570796,
+    0.0
+   ],
+   "joint_limits": {
+    "lower": [
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793
+    ],
+    "upper": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ]
+   }
+  },
+  {
+   "type": "ur5e_hande",
+   "name": "packer_0",
+   "base": {
+    "position": [
+     1.2,
+     -0.6,
+     0.705
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "start": [
+    0.0,
+    -1.570796,
+    1.570796,
+    1.570796,
+    1.570796,
+    0.0
+   ],
+   "joint_limits": {
+    "lower": [
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793
+    ],
+    "upper": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ]
+   }
+  },
+  {
+   "type": "ur5e_hande",
+   "name": "packer_1",
+   "base": {
+    "position": [
+     1.2,
+     0.6,
+     0.705
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "start": [
+    0.0,
+    -1.570796,
+    1.570796,
+    1.570796,
+    1.570796,
+    0.0
+   ],
+   "joint_limits": {
+    "lower": [
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793,
+     -3.141592653589793
+    ],
+    "upper": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ]
+   }
+  }
+ ],
+ "lazydash": {
+  "objects": [
+   {
+    "name": "block_0",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.355,
+      -0.695,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6025,
+       -0.5525,
+       0.788
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6025,
+       -0.5525,
+       0.788
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_1",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.355,
+      -0.505,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6025,
+       -0.6475,
+       0.75
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6025,
+       -0.6475,
+       0.75
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_2",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.545,
+      -0.695,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6975,
+       -0.5525,
+       0.75
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6975,
+       -0.5525,
+       0.75
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_3",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.545,
+      -0.505,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6025,
+       0.6475,
+       0.75
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6025,
+       0.6475,
+       0.75
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_4",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.45,
+      -0.6,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6025,
+       0.5525,
+       0.75
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6025,
+       0.5525,
+       0.75
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_5",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.45,
+      -0.695,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6025,
+       0.6475,
+       0.788
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6025,
+       0.6475,
+       0.788
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_6",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.355,
+      0.505,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6975,
+       0.6475,
+       0.75
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6975,
+       0.6475,
+       0.75
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_7",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.45,
+      0.6,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6025,
+       -0.5525,
+       0.75
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6025,
+       -0.5525,
+       0.75
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_8",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.45,
+      0.505,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6025,
+       0.5525,
+       0.788
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6025,
+       0.5525,
+       0.788
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_9",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.545,
+      0.695,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6025,
+       -0.6475,
+       0.788
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6025,
+       -0.6475,
+       0.788
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_10",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.355,
+      0.6,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6975,
+       -0.6475,
+       0.75
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6975,
+       -0.6475,
+       0.75
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   },
+   {
+    "name": "block_11",
+    "shape": {
+     "type": "box",
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    "collision_radius": 0.016,
+    "start": {
+     "position": [
+      -0.545,
+      0.6,
+      0.75
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      3.141593
+     ]
+    },
+    "goals": [
+     {
+      "position": [
+       1.6975,
+       0.5525,
+       0.75
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       3.141593
+      ]
+     },
+     {
+      "position": [
+       1.6975,
+       0.5525,
+       0.75
+      ],
+      "rpy": [
+       3.141593,
+       0.0,
+       3.141593
+      ]
+     }
+    ]
+   }
+  ],
+  "grasps": [
+   {
+    "name": "upright",
+    "link": "flange",
+    "translation": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     -1.57,
+     0.0
+    ],
+    "approach_translation": [
+     0.22,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "flipped",
+    "link": "flange",
+    "translation": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.57,
+     0.0,
+     1.57
+    ],
+    "approach_translation": [
+     0.22,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "params": {
+   "planning_padding": 0.002,
+   "robot_range": 1.5,
+   "handover_max_base_distance": 1.6,
+   "handover_region": {
+    "xy_half_width": 0.05,
+    "z_above_base": [
+     0.65,
+     0.9
+    ],
+    "attempts": 1000
+   }
+  },
+  "placement_regions": [
+   {
+    "min": [
+     -0.04,
+     -0.19,
+     0.75
+    ],
+    "max": [
+     0.04,
+     -0.11,
+     0.75
+    ],
+    "yaw": [
+     3.141592653589793,
+     3.141592653589793
+    ]
+   },
+   {
+    "min": [
+     -0.04,
+     1.01,
+     0.75
+    ],
+    "max": [
+     0.04,
+     1.09,
+     0.75
+    ],
+    "yaw": [
+     3.141592653589793,
+     3.141592653589793
+    ]
+   },
+   {
+    "min": [
+     1.16,
+     -0.19,
+     0.75
+    ],
+    "max": [
+     1.24,
+     -0.11,
+     0.75
+    ],
+    "yaw": [
+     3.141592653589793,
+     3.141592653589793
+    ]
+   },
+   {
+    "min": [
+     1.16,
+     1.01,
+     0.75
+    ],
+    "max": [
+     1.24,
+     1.09,
+     0.75
+    ],
+    "yaw": [
+     3.141592653589793,
+     3.141592653589793
+    ]
+   }
+  ],
+  "approximations": [
+   {
+    "label": "table",
+    "box": {
+     "min": [
+      -1.0,
+      -1.4,
+      -0.01
+     ],
+     "max": [
+      2.2,
+      1.4,
+      0.685
+     ]
+    },
+    "primitives": 1,
+    "max_outward_error": 0.726029,
+    "note": "top/bottom exact; side error only beyond the slab edges"
+   },
+   {
+    "label": "tote_0_xlo",
+    "box": {
+     "min": [
+      -0.64,
+      -0.78,
+      0.685
+     ],
+     "max": [
+      -0.63,
+      -0.42,
+      0.805
+     ]
+    },
+    "primitives": 13,
+    "max_outward_error": 0.001805
+   },
+   {
+    "label": "tote_0_xhi",
+    "box": {
+     "min": [
+      -0.27,
+      -0.78,
+      0.685
+     ],
+     "max": [
+      -0.26,
+      -0.42,
+      0.805
+     ]
+    },
+    "primitives": 13,
+    "max_outward_error": 0.001805
+   },
+   {
+    "label": "tote_0_ylo",
+    "box": {
+     "min": [
+      -0.63,
+      -0.79,
+      0.685
+     ],
+     "max": [
+      -0.27,
+      -0.78,
+      0.805
+     ]
+    },
+    "primitives": 13,
+    "max_outward_error": 0.001805
+   },
+   {
+    "label": "tote_0_yhi",
+    "box": {
+     "min": [
+      -0.63,
+      -0.42,
+      0.685
+     ],
+     "max": [
+      -0.27,
+      -0.41,
+      0.805
+     ]
+    },
+    "primitives": 13,
+    "max_outward_error": 0.001805
+   },
+   {
+    "label": "box_0_xlo",
+    "box": {
+     "min": [
+      1.49,
+      -0.75,
+      0.685
+     ],
+     "max": [
+      1.5,
+      -0.45,
+      0.815
+     ]
+    },
+    "primitives": 14,
+    "max_outward_error": 0.001823
+   },
+   {
+    "label": "box_0_xhi",
+    "box": {
+     "min": [
+      1.8,
+      -0.75,
+      0.685
+     ],
+     "max": [
+      1.81,
+      -0.45,
+      0.815
+     ]
+    },
+    "primitives": 14,
+    "max_outward_error": 0.001823
+   },
+   {
+    "label": "box_0_ylo",
+    "box": {
+     "min": [
+      1.5,
+      -0.76,
+      0.685
+     ],
+     "max": [
+      1.8,
+      -0.75,
+      0.815
+     ]
+    },
+    "primitives": 14,
+    "max_outward_error": 0.001823
+   },
+   {
+    "label": "box_0_yhi",
+    "box": {
+     "min": [
+      1.5,
+      -0.45,
+      0.685
+     ],
+     "max": [
+      1.8,
+      -0.44,
+      0.815
+     ]
+    },
+    "primitives": 14,
+    "max_outward_error": 0.001823
+   },
+   {
+    "label": "tote_1_xlo",
+    "box": {
+     "min": [
+      -0.64,
+      0.42,
+      0.685
+     ],
+     "max": [
+      -0.63,
+      0.78,
+      0.805
+     ]
+    },
+    "primitives": 13,
+    "max_outward_error": 0.001805
+   },
+   {
+    "label": "tote_1_xhi",
+    "box": {
+     "min": [
+      -0.27,
+      0.42,
+      0.685
+     ],
+     "max": [
+      -0.26,
+      0.78,
+      0.805
+     ]
+    },
+    "primitives": 13,
+    "max_outward_error": 0.001805
+   },
+   {
+    "label": "tote_1_ylo",
+    "box": {
+     "min": [
+      -0.63,
+      0.41,
+      0.685
+     ],
+     "max": [
+      -0.27,
+      0.42,
+      0.805
+     ]
+    },
+    "primitives": 13,
+    "max_outward_error": 0.001805
+   },
+   {
+    "label": "tote_1_yhi",
+    "box": {
+     "min": [
+      -0.63,
+      0.78,
+      0.685
+     ],
+     "max": [
+      -0.27,
+      0.79,
+      0.805
+     ]
+    },
+    "primitives": 13,
+    "max_outward_error": 0.001805
+   },
+   {
+    "label": "box_1_xlo",
+    "box": {
+     "min": [
+      1.49,
+      0.45,
+      0.685
+     ],
+     "max": [
+      1.5,
+      0.75,
+      0.815
+     ]
+    },
+    "primitives": 14,
+    "max_outward_error": 0.001823
+   },
+   {
+    "label": "box_1_xhi",
+    "box": {
+     "min": [
+      1.8,
+      0.45,
+      0.685
+     ],
+     "max": [
+      1.81,
+      0.75,
+      0.815
+     ]
+    },
+    "primitives": 14,
+    "max_outward_error": 0.001823
+   },
+   {
+    "label": "box_1_ylo",
+    "box": {
+     "min": [
+      1.5,
+      0.44,
+      0.685
+     ],
+     "max": [
+      1.8,
+      0.45,
+      0.815
+     ]
+    },
+    "primitives": 14,
+    "max_outward_error": 0.001823
+   },
+   {
+    "label": "box_1_yhi",
+    "box": {
+     "min": [
+      1.5,
+      0.75,
+      0.685
+     ],
+     "max": [
+      1.8,
+      0.76,
+      0.815
+     ]
+    },
+    "primitives": 14,
+    "max_outward_error": 0.001823
+   },
+   {
+    "label": "partition",
+    "box": {
+     "min": [
+      0.59,
+      -1.2,
+      0.685
+     ],
+     "max": [
+      0.61,
+      1.2,
+      1.135
+     ]
+    },
+    "primitives": 70,
+    "max_outward_error": 0.009846
+   }
+  ],
+  "source": {
+   "generator": "lazydash.scenarios.workcell",
+   "kind": "packing",
+   "items": 12,
+   "seed": 0,
+   "arms": 4
+  }
+ }
+}

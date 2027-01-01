@@ -261,7 +261,7 @@ function render(fam, v) {
     const n = v.results[k].map(p => p.runs), [low, high] = [Math.min(...n), Math.max(...n)];
     return !n.length ? "no" : low === high ? low : `${low} to ${high}`;
   };
-  $("runs").textContent = `Medians over solved runs, of ${runs("ours")} runs here and ${runs("paper")} in the paper for each number of blocks. `
+  $("runs").textContent = `Means over solved runs and their 95% confidence intervals, of ${runs("ours")} runs here and ${runs("paper")} in the paper for each number of blocks. `
     + "Makespans are in the paper's timesteps (ours divided by 4.02).";
 }
 
@@ -363,11 +363,11 @@ function movePlayhead() {
 function drawPlots(res) {
   const box = $("plots");
   box.replaceChildren();
-  plot(box, res, "success rate", p => p.success == null ? null : 100 * p.success, { min: 0, max: 100, unit: "%", d: 0 });
+  plot(box, res, "success rate", p => p.success == null ? null : [100 * p.success], { min: 0, max: 100, unit: "%", d: 0 });
   plot(box, res, "Planning time (s, log)", p => p.time, { log: true, unit: " s", d: 1 });
   plot(box, res, "Makespan (paper timesteps)", p => p.makespan, { min: 0, unit: "", d: 0 });
 }
-function plot(box, res, title, get, o) {
+function plot(box, res, title, get, o) { // get(point): [mean, low, high], or only a value
   const wrap = document.createElement("div");
   wrap.className = "plot";
   wrap.innerHTML = `<h3>${title}</h3>`;
@@ -375,8 +375,8 @@ function plot(box, res, title, get, o) {
   const W = 360, H = 220, L = 44, R = 70, T = 10, B = 26;
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title }, wrap);
   const pts = SERIES.map(([k, label, color, dash]) => ({ k, label, color, dash,
-    p: (res[k] || []).map(q => [q.objects, get(q), q]).filter(q => q[1] != null && (!o.log || q[1] > 0)) }));
-  const xs = pts.flatMap(s => s.p.map(q => q[0])), ys = pts.flatMap(s => s.p.map(q => q[1]));
+    p: (res[k] || []).filter(get).map(q => [q.objects, ...get(q)]) }));
+  const xs = pts.flatMap(s => s.p.map(q => q[0])), ys = pts.flatMap(s => s.p.flatMap(q => q.slice(1))).filter(v => v != null);
   if (!xs.length) return;
   const x0 = 0, x1 = Math.max(...xs) * 1.04;
   let y0, y1, ty;
@@ -408,6 +408,10 @@ function plot(box, res, title, get, o) {
   el("line", { x1: L, x2: W - R, y1: H - B, y2: H - B }, ax);
   // series, the paper's first so ours sit on top
   const labels = [];
+  for (const s of pts) {
+    const at = s.p.filter(q => q[2] != null), edge = [...at.map(q => [q[0], q[3]]), ...at.reverse().map(q => [q[0], q[2]])];
+    if (at.length > 1) el("path", { d: `M${edge.map(([n, v]) => `${tx(n).toFixed(1)},${ty(v).toFixed(1)}`).join("L")}Z`, fill: s.color, opacity: 0.15 }, svg);
+  }
   for (const s of [...pts].reverse()) {
     if (!s.p.length) continue;
     const d = s.p.map((q, i) => `${i ? "L" : "M"}${tx(q[0]).toFixed(1)},${ty(q[1]).toFixed(1)}`).join("");
@@ -433,21 +437,25 @@ function plot(box, res, title, get, o) {
     for (const a of all) { const d = (a.cx - px) ** 2 + (a.cy - py) ** 2; if (d < bd) { bd = d; best = a; } }
     if (!best || bd > 900) { ring.setAttribute("visibility", "hidden"); return hideTip(); }
     ring.setAttribute("cx", best.cx); ring.setAttribute("cy", best.cy); ring.setAttribute("visibility", "visible");
-    showTip(`${best.s.label}, ${best.q[0]} blocks\n${fmt(best.q[1], o.d)}${o.unit} (${best.q[2].runs} runs)`, ev.clientX, ev.clientY);
+    const [n, mean, low, high] = best.q, { runs } = res[best.s.k].find(p => p.objects === n);
+    showTip(`${best.s.label}, ${n} blocks\n${fmt(mean, o.d)}${o.unit}${low == null ? "" : ` (${fmt(low, o.d)} to ${fmt(high, o.d)})`}, ${runs} runs`, ev.clientX, ev.clientY);
   });
   svg.addEventListener("pointerleave", () => { ring.setAttribute("visibility", "hidden"); hideTip(); });
 }
 
 function drawTable(res) {
   const objs = [...new Set(SERIES.flatMap(([k]) => (res[k] || []).map(p => p.objects)))].sort((a, b) => a - b);
-  const cell = (k, n, f, d) => { const p = (res[k] || []).find(q => q.objects === n); return p ? fmt(f(p), d) : "–"; };
+  const cell = (k, n, f, d, unit = "") => {
+    const p = (res[k] || []).find(q => q.objects === n), [mean, low, high] = p && f(p) || [];
+    return fmt(mean, d) + (mean == null ? "" : unit) + (low == null ? "" : ` (${fmt(low, d)} to ${fmt(high, d)})`);
+  };
   let h = "<table><tr><th>blocks</th>";
   for (const [, label] of SERIES) h += `<th>${label} success</th><th>time s</th><th>makespan</th>`;
   h += "</tr>";
   for (const n of objs) {
     h += `<tr><td>${n}</td>`;
     for (const [k] of SERIES)
-      h += `<td>${cell(k, n, p => p.success == null ? null : 100 * p.success, 0)}%</td><td>${cell(k, n, p => p.time, 1)}</td><td>${cell(k, n, p => p.makespan, 0)}</td>`;
+      h += `<td>${cell(k, n, p => p.success == null ? null : [100 * p.success], 0, "%")}</td><td>${cell(k, n, p => p.time, 1)}</td><td>${cell(k, n, p => p.makespan, 0)}</td>`;
     h += "</tr>";
   }
   $("table").innerHTML = h + "</table>";

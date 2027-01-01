@@ -18,9 +18,19 @@ PAPER_RUNS = ROOT / "experiments" / "data" / "paper_runs.csv"
 OURS_PER_PAPER_STEP = STEPS_PER_SECOND * math.pi / 100  # ours at 1 rad/s; the paper's runs: 100/pi steps/rad
 
 
-def median(xs):
-    xs = [x for x in xs if x is not None]
-    return statistics.median(xs) if xs else None
+def mean_interval(values):
+    """[mean, low, high]: the mean of these runs and its 95% confidence interval, which takes three runs or more.
+    It reaches from mean / c to mean * c. For many runs that is close to mean +- 1.96 standard errors, as in the
+    paper's Fig. 8; for a few, unlike there, one slow run cannot push it below zero."""
+    values = [v for v in values if v is not None]
+    if not values:
+        return None
+    mean, n = statistics.mean(values), len(values) - 1
+    if n < 2 or mean <= 0:
+        return [mean, None, None]
+    t = 1.96 + 2.372 / n + 2.823 / n**2 + 2.556 / n**3 + 2.104 / n**4  # Student's t, to 0.1%
+    c = math.exp(t * math.sqrt(math.log(1 + statistics.variance(values) / len(values) / mean**2)))
+    return [mean, mean / c, mean * c]
 
 
 def paper_rows():
@@ -33,17 +43,18 @@ def paper_rows():
 
 
 def load_paper():
+    """(family, objects) -> summary, with mean_interval() of the solved runs."""
     out = {}
     for key, rows in paper_rows().items():
         ok = [r for r in rows if r["success"] == "1"]
         num = lambda k: [float(r[k]) for r in ok if r[k]]
-        out[key] = {"runs": len(rows), "success": len(ok) / len(rows), "time": median(num("planning_time")),
-                    "makespan": median(num("makespan")), "ht": median(num("ht_vertices"))}
+        out[key] = {"runs": len(rows), "success": len(ok) / len(rows), "time": mean_interval(num("planning_time")),
+                    "makespan": mean_interval(num("makespan")), "ht": mean_interval(num("ht_vertices"))}
     return out
 
 
 def load_ours(path: Path):
-    """(family, objects) -> summary; makespan in the paper's timesteps."""
+    """As load_paper(); makespan in the paper's timesteps."""
     groups = defaultdict(list)
     for r in read_runs(path):
         key = family_of(r["scene"])
@@ -55,14 +66,16 @@ def load_ours(path: Path):
         out[key] = {
             "runs": len(rows),
             "success": len(ok) / len(rows),
-            "time": median([r.get("planning_time") for r in ok]),
-            "makespan": median([r["makespan"] / OURS_PER_PAPER_STEP for r in ok if r.get("makespan")]),
-            "ht": median([r.get("ht_vertices") for r in rows]),
+            "time": mean_interval(r.get("planning_time") for r in ok),
+            "makespan": mean_interval(r["makespan"] / OURS_PER_PAPER_STEP for r in ok if r.get("makespan")),
+            "ht": mean_interval(r.get("ht_vertices") for r in ok),
         }
     return out
 
 
 def fmt(x, digits=1):
+    if isinstance(x, list):  # of mean_interval()
+        x = x[0]
     if x is None:
         return "-"
     if isinstance(x, float) and x <= 1.0 and digits == 0:
@@ -83,7 +96,7 @@ def main() -> None:
     rows, ratios = [], []
     for k in keys:
         o, b = ours[k], paper.get(k, {})
-        ratio = o["makespan"] / b["makespan"] if o["makespan"] and b.get("makespan") else None
+        ratio = o["makespan"][0] / b["makespan"][0] if o["makespan"] and b.get("makespan") else None
         if ratio:
             ratios.append(ratio)
         rows.append([k[0], k[1], o["runs"], fmt(o["success"], 0), fmt(b.get("success"), 0),
@@ -93,9 +106,10 @@ def main() -> None:
         csv.writer(f).writerows([header] + rows)
     md = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     md += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    md += ["", "Times, makespans and sizes of H_T are means over the solved runs."]
     if ratios:
-        md += ["", f"Makespan / paper (paper timesteps): median {median(ratios):.2f} over {len(ratios)} scenes "
-                   f"(min {min(ratios):.2f}, max {max(ratios):.2f})."]
+        md += [f"Makespan / paper (paper timesteps): median {statistics.median(ratios):.2f} over {len(ratios)} scenes "
+               f"(min {min(ratios):.2f}, max {max(ratios):.2f})."]
     (args.out / "comparison.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

@@ -10,15 +10,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from compare_lazydash_paper import OURS_PER_PAPER_STEP, paper_rows
+from compare_lazydash_paper import OURS_PER_PAPER_STEP, mean_interval, paper_rows
 from families import FAMILIES, family_of
 from run_trials import ROOT, read_runs
 
-FORMAT = "lazydash.results/1"
+FORMAT = "lazydash.results/2"  # as in results.js
 
 # Metric -> summed keys, for the paper's runs (experiments/data/paper_runs.csv) and for ours. A planner
 # without some of the keys has no curve for that metric.
@@ -44,12 +43,9 @@ def total(row, keys):
 
 
 def summary(vals):
-    """[median, q1, q3, n] of the positive values, or None."""
-    vals = [v for v in vals if v is not None and v > 0]
-    if not vals:
-        return None
-    q = statistics.quantiles(vals, n=4) if len(vals) > 1 else [vals[0]] * 3
-    return [rnd(statistics.median(vals)), rnd(q[0]), rnd(q[2]), len(vals)]
+    """[mean, low, high, n]: mean_interval() of the n runs that have this value, or None."""
+    vals = [v for v in vals if v is not None]
+    return [*(x and rnd(x) for x in mean_interval(vals)), len(vals)] if vals else None
 
 
 def rnd(x):

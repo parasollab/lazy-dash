@@ -1,4 +1,4 @@
-// Small line charts: median lines with interquartile bands, log or linear y,
+// Small line charts: lines with bands, such as means with confidence intervals, log or linear y,
 // nearest-point tooltips, optional direct labels. Pixel-sized SVG.
 import { el, fmt, niceStep, showTip, hideTip } from "./util.js";
 
@@ -22,7 +22,7 @@ export function domain(values, log, fixed) {
 }
 
 /**
- * series: [{label, color, dash, hollow, points: [{x, y, lo, hi, n}]}]
+ * series: [{label, color, dash, hollow, points: [{x, y, lo, hi, n}]}], with lo and hi null for no band
  * o: {log, y: [lo, hi], x: [lo, hi], height, unit, digits, xLabel, direct, aria, context}
  */
 export function linePlot(box, series, o) {
@@ -59,12 +59,17 @@ export function linePlot(box, series, o) {
   if (o.xLabel) el("text", { x: W - R + 6, y: H - 6, "text-anchor": "start" }, ax).textContent = o.xLabel;
 
   const ok = p => p.y != null && (!o.log || p.y > 0);
-  for (const s of series) {   // bands below lines
-    const pts = s.points.filter(p => ok(p) && p.lo != null && p.hi != null && (!o.log || p.lo > 0));
-    if (pts.length < 2) continue;
-    const d = pts.map((p, i) => `${i ? "L" : "M"}${tx(p.x).toFixed(1)},${ty(p.hi).toFixed(1)}`).join("") +
-      [...pts].reverse().map(p => `L${tx(p.x).toFixed(1)},${ty(p.lo).toFixed(1)}`).join("") + "Z";
-    el("path", { d, fill: s.color, opacity: 0.12, stroke: "none" }, svg);
+  for (const s of series) {   // bands below lines, with a gap at points that have none
+    const bands = [[]];
+    for (const p of s.points.filter(ok)) {
+      if (p.lo != null) bands[bands.length - 1].push([tx(p.x), ty(p.lo), ty(p.hi)]);
+      else bands.push([]);
+    }
+    for (const b of bands.filter(b => b.length)) {
+      if (b.length === 1) b.splice(0, 1, ...[-4, 4].map(dx => [b[0][0] + dx, b[0][1], b[0][2]]));
+      const edge = [...b.map(([x, , hi]) => [x, hi]), ...b.reverse().map(([x, lo]) => [x, lo])];
+      el("path", { d: `M${edge.map(q => q.map(v => v.toFixed(1))).join("L")}Z`, fill: s.color, opacity: 0.12, stroke: "none" }, svg);
+    }
   }
   const labels = [], all = [];
   for (const s of series) {
@@ -93,10 +98,10 @@ export function linePlot(box, series, o) {
     for (const a of all) { const d = (a.cx - px) ** 2 + (a.cy - py) ** 2; if (d < bd) { bd = d; best = a; } }
     if (!best || bd > 600) { ring.setAttribute("visibility", "hidden"); return hideTip(); }
     ring.setAttribute("cx", best.cx); ring.setAttribute("cy", best.cy); ring.setAttribute("visibility", "visible");
-    const { p, s } = best, d = o.digits ?? 1, u = o.unit || "";
-    const iqr = p.lo != null && p.n > 1 ? `\nIQR ${fmt(p.lo, d)} to ${fmt(p.hi, d)}${u}` : "";
+    const { p, s } = best, u = o.unit || "", num = v => (v > 0 && v < 0.1 ? `${+v.toPrecision(2)}` : fmt(v, o.digits ?? 1));
+    const interval = p.lo != null ? `\n95% CI ${num(p.lo)} to ${num(p.hi)}${u}` : "";
     const runs = p.n != null ? `\n${p.n} runs` + (p.runs != null && p.runs !== p.n ? ` (of ${p.runs})` : "") : "";
-    showTip(`${s.label}${s.part ? `, ${s.part}` : ""}\n${o.context || ""}${p.x} objects: ${fmt(p.y, d)}${u}${iqr}${runs}`,
+    showTip(`${s.label}${s.part ? `, ${s.part}` : ""}\n${o.context || ""}${p.x} objects: ${num(p.y)}${u}${interval}${runs}`,
       ev.clientX, ev.clientY);
   });
   svg.addEventListener("pointerleave", () => { ring.setAttribute("visibility", "hidden"); hideTip(); });

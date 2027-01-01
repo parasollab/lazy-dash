@@ -24,17 +24,18 @@ from lazydash.scene import face_grasps
 
 def extra_scenes():
     """The extra benchmark: (folder, scene), in growing sizes. Ring cell: plain, with bay walls, with
-    towers of 2 and 3, and with both; three workcells; Lab inspection and Lab exchange. And what
-    experiments/compare_methods.py needs beyond the paper's files: Wall with 5 arms, and Sorting with 12
-    and 14 blocks."""
+    towers of 2 and 3, and with both; three workcells, each with three numbers of arms; Lab inspection and
+    Lab exchange. And what experiments/compare_methods.py needs beyond the paper's files: Wall with 5 arms,
+    and Sorting with 12 and 14 blocks."""
     scenes = {
         "ring": [make_ring(6, n) for n in (6, 12, 18, 24)] + [make_ring(6, n, bays=True) for n in (6, 12, 18, 24)]
-        + [make_ring(6, n, stack=2) for n in (2, 4, 6, 12, 24)] + [make_ring(6, n, stack=3) for n in (3, 6, 9, 18)]
-        + [make_ring(6, 12, bays=True, stack=2), make_ring(6, 18, bays=True, stack=3)],
-        "workcell": [make_packing(n) for n in (2, 4, 6, 8)] + [make_depalletize(n) for n in (3, 6, 9, 12)]
-        + [make_assembly(n) for n in (1, 2, 3)],
+        + [make_ring(6, n, bays=bays, stack=2) for bays in (False, True) for n in (2, 4, 6, 12, 24)]
+        + [make_ring(6, n, bays=bays, stack=3) for bays in (False, True) for n in (3, 6, 9, 18)],
+        "workcell": [make_packing(n, num_arms=arms) for arms in (2, 4, 6) for n in (2, 4, 6, 8, 12, 16)]
+        + [make_depalletize(n, num_arms=arms) for arms in (2, 3, 4) for n in (3, 6, 9, 12, 15, 18)]
+        + [make_assembly(n, num_arms=arms) for arms in (2, 3, 4) for n in (1, 2, 3, 4, 5, 6)],
         "lab": [make_lab_inspection(n) for n in (2, 4, 6, 8, 12, 16, 24, 32, 44)]
-        + [make_lab_exchange(n) for n in (1, 2, 3, 4)] + [make_lab_exchange(4, 1, deep_racks=True)],
+        + [make_lab_exchange(n) for n in (1, 2, 3, 4)] + [make_lab_exchange(n, 1, deep_racks=True) for n in (2, 3, 4)],
         "wall": [make_wall(walls, n, num_arms=5) for walls in (1, 3) for n in (4, 6, 8, 10)],
         "sorting": [make_sorting(4, n) for n in (12, 14)],
     }
@@ -89,7 +90,8 @@ def main():
     g.add_argument("--stack", type=int, default=1, help="tower height: blocks start stacked, rebuilt in order")
     c = sub.add_parser("workcell", help="packing, depalletizing or an assembly station")
     c.add_argument("kind", choices=["packing", "depalletize", "assembly"])
-    c.add_argument("--count", type=int, help="up to 8 items (packing), 12 boxes (depalletize) or 3 stacks (assembly)")
+    c.add_argument("--arms", type=int, help="packing: 2, 4 or 6 (2); depalletize: 2 to 4 (3); assembly: 2 to 4 (4)")
+    c.add_argument("--count", type=int, help="up to 16 items per 2 arms (packing), 18 boxes (depalletize) or 6 stacks (assembly)")
     c.add_argument("--seed", type=int, default=0)
     c.add_argument("-o", "--out", type=Path, required=True)
     b = sub.add_parser("lab-inspection", help="the paper's Lab: two gantries inspect specimens in lidded containers")
@@ -131,7 +133,8 @@ def write(args):
                         args.grasp_symmetry, args.grasp_set, args.bays, args.stack).write(args.out))
     elif args.cmd == "workcell":
         make = {"packing": make_packing, "depalletize": make_depalletize, "assembly": make_assembly}[args.kind]
-        scene = make(seed=args.seed) if args.count is None else make(args.count, args.seed)
+        given = {"num_arms": args.arms} if args.arms else {}
+        scene = make(seed=args.seed, **given) if args.count is None else make(args.count, args.seed, **given)
         print(scene.write(args.out))
     elif args.cmd == "lab-inspection":
         print(make_lab_inspection(args.containers, args.modules).write(args.out))

@@ -53,10 +53,14 @@ def build_id(solver: Path) -> str:
     return hashlib.sha256(solver.read_bytes()).hexdigest()[:12]
 
 
+def free_memory() -> float:
+    """The memory (GB) that is available now."""
+    return int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1]) / 2**20
+
+
 def room_for(memory: float) -> int:
     """How many runs of `memory` GB there is memory for now."""
-    available = re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())
-    return max(1, int(int(available[1]) / 2**20 / memory))
+    return max(1, int(free_memory() / memory))
 
 
 def stop_at_ctrl_c() -> None:
@@ -85,11 +89,36 @@ def check_limits(cpus, memory: float | None = None) -> None:
             raise SystemExit(f"cannot start runs: {test.stderr.strip()}")
 
 
+class PeakMemory(threading.Thread):
+    """The most memory (GB) that a process takes, read while it runs. That can leave out the last 0.2 s, in which a
+    solver writes its plan. What the system tells afterwards (ru_maxrss) also counts the script that started it."""
+
+    def __init__(self, pid: int):
+        super().__init__(daemon=True)
+        self.pid, self.status, self.ended, self.peak = pid, Path(f"/proc/{pid}/status"), threading.Event(), 0.0
+        self.start()
+
+    def run(self) -> None:
+        pause = 0.01
+        while not self.ended.wait(pause):
+            try:
+                self.peak = int(re.search(r"VmHWM:\s+(\d+)", self.status.read_text())[1]) / 2**20
+            except (OSError, TypeError):
+                return
+            pause = min(0.2, 1.1 * pause)
+
+    def stop(self) -> float:
+        self.ended.set()
+        self.join()
+        return self.peak
+
+
 def run_one(command: list, scene: Path, seed: int, time_limit: float, cpu: str | None = None,
-            memory: float | None = None) -> dict:
+            memory: float | None = None, started=None) -> dict:
     """Run `command` (a solver and its options) once: the statistics that it prints, its wall time and CPU time
     (s) and its memory (GB). `cpu`: run it on this one. `memory`: the most that it may take. A solver stops by
-    itself at the time limit, and may then need long to check its plan: only one that hangs is killed."""
+    itself at the time limit, and may then need long to check its plan: only one that hangs is killed.
+    `started`: called with its PeakMemory as soon as it runs."""
     patience = 5 * time_limit + 600
     command = limited([*command, scene, "--seed", str(seed), "--time-limit", str(time_limit)], cpu, memory)
     with tempfile.TemporaryFile("w+") as out, tempfile.TemporaryFile("w+") as err:
@@ -97,6 +126,11 @@ def run_one(command: list, scene: Path, seed: int, time_limit: float, cpu: str |
         process = subprocess.Popen(command, stdout=out, stderr=err)
         overtime = threading.Timer(patience, os.kill, (process.pid, signal.SIGKILL))
         overtime.start()
+        memory_used = PeakMemory(process.pid)
+        if started:
+            started(memory_used)
+        os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT)  # until wait4, no other process gets its number
+        peak = memory_used.stop()
         _, status, used = os.wait4(process.pid, 0)  # unlike process.wait(), this tells what the run took
         overtime.cancel()
         wall = time.time() - start
@@ -110,9 +144,13 @@ def run_one(command: list, scene: Path, seed: int, time_limit: float, cpu: str |
         record |= json.loads(stats[-1])
     if "bad_alloc" in message:  # maybe after the statistics, while it wrote the plan
         record |= {"success": False, "failure": "memory limit"}
-    elif not stats and wall > patience:
-        record["failure"] = "time limit"
-    return record | {"wall": wall, "cpu": used.ru_utime + used.ru_stime, "memory": used.ru_maxrss / 2**20}
+    elif wall > patience:
+        if not stats:
+            record["failure"] = "time limit"
+    elif process.returncode == -signal.SIGKILL:  # by another program, or the system when it runs out of memory
+        record |= {"success": False, "failure": "killed"}
+    return record | {"wall": wall, "cpu": used.ru_utime + used.ru_stime,
+                     "memory": peak or used.ru_maxrss / 2**20}
 
 
 def outcome(run: dict) -> str:

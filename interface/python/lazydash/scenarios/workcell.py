@@ -1,4 +1,5 @@
-"""Workcell scenes modelled on industrial tasks: `packing`, `depalletize` and `assembly`.
+"""Workcell scenes modelled on industrial tasks: `packing`, `depalletize` and `assembly`. Each comes in sizes and
+with different numbers of arms. Containers grow when there is more to hold.
 
 Blocks may rest on each other, so they use a sphere inside the cube and 2 mm padding.
 """
@@ -8,13 +9,16 @@ import math
 import random
 
 from lazydash.scene import BLOCK_SIZE, TABLE_TOP, Arm, Block, Pose, Scene, r, upright_or_rolled
+from lazydash.scenarios.grid import round_robin
 
 BASE_Z = 0.705
 BASE_YAW = math.pi
 BLOCK_Z = 0.75
 YAW = math.pi
 STEP = 0.095                  # block grid, as the sorting scenes
+SPACING = 1.2                 # between neighbouring arms
 RADIUS = 0.016                # inside the cube: blocks may rest on each other
+WIDE_RADIUS = 0.0176          # the largest for that: two centres stay 37 mm apart, 38 mm when stacked
 PARAMS = {
     "planning_padding": 0.002,
     "robot_range": 1.5,
@@ -52,68 +56,97 @@ def _scene(name, lo, hi, source) -> Scene:
     return scene
 
 
-def _block(scene: Scene, start, goal):
+def _block(scene: Scene, start, goal, radius=RADIUS):
     k = len(scene.blocks)
     scene.blocks.append(Block(f"block_{k}", Pose(list(start), [0.0, 0.0, YAW]),
-                              upright_or_rolled(list(goal), YAW), RADIUS))
+                              upright_or_rolled(list(goal), YAW), radius))
 
 
-def make_packing(num_items: int = 8, seed: int = 0) -> Scene:
-    """Tote (3 x 3 slots) -> picker -> over the partition -> packer -> box (2 x 2, two layers)."""
-    if not 1 <= num_items <= 8:
-        raise ValueError("the box holds 8 items")
+def _arms_in_name(num_arms: int, usual: int) -> str:
+    return "" if num_arms == usual else f"{num_arms}robots-"
+
+
+def make_packing(num_items: int = 8, seed: int = 0, num_arms: int = 2) -> Scene:
+    """Tote (3 x 3 slots) -> picker -> over the partition -> packer -> box (2 x 2, two layers). With 4 or 6 arms
+    there are 2 or 3 such lines next to each other, and an item may belong in the box of another line. A line with
+    more than 8 items has a tote of 4 x 4 and a box of 2 x 4."""
+    lines = num_arms // 2
+    if num_arms not in (2, 4, 6):
+        raise ValueError("packing needs 2, 4 or 6 arms")
+    if not 1 <= num_items <= 16 * lines:
+        raise ValueError(f"{'the box holds' if lines == 1 else 'the boxes hold'} {16 * lines} items")
     rng = random.Random(seed)
-    scene = _scene(f"packing-{num_items}-s{seed}", (-1.0, -0.8), (2.2, 0.8),
-                   {"kind": "packing", "items": num_items, "seed": seed})
-    scene.arms += [Arm("picker", [0.0, 0.0, BASE_Z], BASE_YAW), Arm("packer", [1.2, 0.0, BASE_Z], BASE_YAW)]
-    _container(scene, "tote", -0.45, 0.0, 0.36, 0.36, 0.12)
-    _container(scene, "box", 1.65, 0.0, 0.30, 0.30, 0.13)
-    scene.add_plate("partition", (0.6, 0.0, TABLE_TOP + 0.225), (0.02, 1.2, 0.45))
-    starts = rng.sample(_grid(-0.45, 0.0, 3, 3), num_items)
-    columns = _grid(1.65, 0.0, 2, 2)
-    goals = [(x, y, BLOCK_Z + level * BLOCK_SIZE) for level in (0, 1) for x, y in columns][:num_items]
+    per_line = round_robin(num_items, lines)
+    slots, rows = (3, 2) if per_line[0] <= 8 else (4, 4)  # of a tote, a side; of a box, across
+    half = 0.8 + (lines - 1) * SPACING / 2
+    scene = _scene(f"packing-{_arms_in_name(num_arms, 2)}{num_items}-s{seed}", (-1.0, -half), (2.2, half),
+                   {"kind": "packing", "items": num_items, "seed": seed, **({"arms": num_arms} if lines > 1 else {})})
+    at = [(k - (lines - 1) / 2) * SPACING for k in range(lines)]
+    label = [f"_{k}" if lines > 1 else "" for k in range(lines)]
+    for x, name in ((0.0, "picker"), (SPACING, "packer")):
+        scene.arms += [Arm(name + label[k], [x, y, BASE_Z], BASE_YAW) for k, y in enumerate(at)]
+    starts, goals = [], []
+    for k, y in enumerate(at):
+        side, across = slots * STEP + 0.075, rows * STEP + 0.11
+        _container(scene, "tote" + label[k], -0.45, y, side, side, 0.12)
+        _container(scene, "box" + label[k], 1.65, y, 0.30, across, 0.13)
+        starts += rng.sample(_grid(-0.45, y, slots, slots), per_line[k])
+        columns = _grid(1.65, y, 2, rows)
+        goals += [(cx, cy, BLOCK_Z + level * BLOCK_SIZE) for level in (0, 1) for cx, cy in columns][:per_line[k]]
+    scene.add_plate("partition", (SPACING / 2, 0.0, TABLE_TOP + 0.225), (0.02, SPACING * lines, 0.45))
     rng.shuffle(goals)
     for (sx, sy), g in zip(starts, goals):
         _block(scene, (sx, sy, BLOCK_Z), g)
-    _parking(scene, 0.0, 0.45)
-    _parking(scene, 1.2, 0.45)
+    for x in (0.0, SPACING):
+        for y in at:
+            _parking(scene, x, y + 0.45)
     return scene
 
 
-def make_depalletize(num_boxes: int = 12, seed: int = 0) -> Scene:
-    """Pallet (2 x 2 towers of 3) -> three arms in a line -> conveyor (2 rows of 6)."""
-    if not 1 <= num_boxes <= 12:
-        raise ValueError("the pallet holds 12 boxes")
+def make_depalletize(num_boxes: int = 12, seed: int = 0, num_arms: int = 3) -> Scene:
+    """Pallet (2 x 2 towers of 3) -> 2 to 4 arms in a line -> conveyor (2 rows of 6). For more than 12 boxes the
+    pallet has 2 x 3 towers and the conveyor 3 rows."""
+    if not 2 <= num_arms <= 4:
+        raise ValueError("depalletizing needs 2 to 4 arms")
+    if not 1 <= num_boxes <= 18:
+        raise ValueError("the pallet holds 18 boxes")
     rng = random.Random(seed)
-    scene = _scene(f"depalletize-{num_boxes}-s{seed}", (-1.0, -0.8), (3.5, 0.8),
-                   {"kind": "depalletize", "boxes": num_boxes, "seed": seed})
-    for i in range(3):
-        scene.arms.append(Arm(f"ur5e_{i}", [1.2 * i, 0.0, BASE_Z], BASE_YAW))
+    large = num_boxes > 12
+    last = SPACING * (num_arms - 1)
+    belt, half = last + 0.55, 0.16 + large * STEP / 2
+    scene = _scene(f"depalletize-{_arms_in_name(num_arms, 3)}{num_boxes}-s{seed}", (-1.0, -0.8), (last + 1.1, 0.8),
+                   {"kind": "depalletize", "boxes": num_boxes, "seed": seed, **({"arms": num_arms} if num_arms != 3 else {})})
+    for i in range(num_arms):
+        scene.arms.append(Arm(f"ur5e_{i}", [SPACING * i, 0.0, BASE_Z], BASE_YAW))
     # Pallet edge guards (low) and conveyor side rails.
-    _container(scene, "pallet", -0.45, 0.0, 0.34, 0.34, 0.05)
-    for k, x in enumerate((2.79, 3.11)):
+    _container(scene, "pallet", -0.45, 0.0, 0.34, 0.34 + large * STEP, 0.05)
+    for k, x in enumerate((belt - half, belt + half)):
         scene.add_plate(f"rail_{k}", (x, 0.0, TABLE_TOP + 0.03), (WALL_T, 0.8, 0.06))
-    towers = _grid(-0.45, 0.0, 2, 2)
+    towers = _grid(-0.45, 0.0, 2, 3 if large else 2)
     starts = [(x, y, BLOCK_Z + level * BLOCK_SIZE) for x, y in towers for level in range(3)][:num_boxes]
-    slots = _grid(2.95, 0.0, 2, 6)
-    goals = rng.sample(slots, num_boxes)
+    goals = rng.sample(_grid(belt, 0.0, 3 if large else 2, 6), num_boxes)
     for s, (gx, gy) in zip(starts, goals):
         _block(scene, s, (gx, gy, BLOCK_Z))
-    _parking(scene, 1.2, 0.45)
+    for i in range(1, max(2, num_arms - 1)):
+        _parking(scene, SPACING * i, 0.45)
     return scene
 
 
-def make_assembly(num_stacks: int = 3, seed: int = 0) -> Scene:
-    """Feeders of bases, middles and tops at three arms -> assembly station at the fourth."""
-    if not 1 <= num_stacks <= 3:
-        raise ValueError("the assembly station has 3 fixtures")
+def make_assembly(num_stacks: int = 3, seed: int = 0, num_arms: int = 4) -> Scene:
+    """Feeders of bases, middles and tops at three arms -> assembly station at the fourth. With 3 arms, one of them
+    serves two feeders, and with 2 arms all three. For more than 4 stacks the feeders are longer."""
+    if not 2 <= num_arms <= 4:
+        raise ValueError("assembly needs 2 to 4 arms")
+    if not 1 <= num_stacks <= 6:
+        raise ValueError("the assembly station has 6 fixtures")
     rng = random.Random(seed)
-    scene = _scene(f"assembly-{num_stacks}-s{seed}", (-1.4, -1.4), (1.4, 1.4),
-                   {"kind": "assembly", "stacks": num_stacks, "seed": seed})
+    scene = _scene(f"assembly-{_arms_in_name(num_arms, 4)}{num_stacks}-s{seed}", (-1.4, -1.4), (1.4, 1.4),
+                   {"kind": "assembly", "stacks": num_stacks, "seed": seed, **({"arms": num_arms} if num_arms != 4 else {})})
     # Square, 1.2 m sides: arm 3 assembles, arm 1 (diagonal) feeds bases, arms 0 and 2 the rest.
     corners = [(-0.6, -0.6), (0.6, -0.6), (0.6, 0.6), (-0.6, 0.6)]
-    for i, (x, y) in enumerate(corners):
-        scene.arms.append(Arm(f"ur5e_{i}", [x, y, BASE_Z], BASE_YAW))
+    used = {2: (0, 3), 3: (0, 2, 3), 4: (0, 1, 2, 3)}[num_arms]
+    for i in used:
+        scene.arms.append(Arm(f"ur5e_{i}", [*corners[i], BASE_Z], BASE_YAW))
     half = (1.3 - TABLE_TOP) / 2
     scene.obstacles.append({"id": "cabinet", "type": "cylinder", "center": [0.0, 0.0, r(TABLE_TOP + half)],
                             "axis": [0.0, 0.0, 1.0], "radius": 0.3, "half_height": r(half)})
@@ -125,18 +158,22 @@ def make_assembly(num_stacks: int = 3, seed: int = 0) -> Scene:
         ux, uy = x / n, y / n
         return x + d * ux - side * uy, y + d * uy + side * ux
 
-    feeders = {"base": 1, "middle": 0, "top": 2}
+    # Where the feeders are: outward from their arm, or for an arm with more than one, also to its sides.
+    aside = [outward(0, 0.45 * math.cos(turn), 0.45 * math.sin(turn)) for turn in (math.radians(65), -math.radians(65))]
+    feeders = {"base": outward(1, 0.42) if num_arms == 4 else aside[0], "middle": outward(0, 0.42),
+               "top": outward(2, 0.42) if num_arms > 2 else aside[1]}
+    slots = 2 if num_stacks <= 4 else 3
     bins = {}
-    for part, arm in feeders.items():
-        cx, cy = outward(arm, 0.42)
-        _container(scene, f"feeder_{part}", cx, cy, 0.30, 0.30, 0.08)
-        bins[part] = rng.sample(_grid(cx, cy, 2, 2), num_stacks)
-    # Fixtures in a row across the station's outward direction.
-    fixtures = [outward(3, 0.42, (k - 1) * STEP) for k in range(3)][:num_stacks]
+    for part, (cx, cy) in feeders.items():
+        _container(scene, f"feeder_{part}", cx, cy, slots * STEP + 0.11, 0.30, 0.08)
+        bins[part] = rng.sample(_grid(cx, cy, slots, 2), num_stacks)
+    # Fixtures in a row across the station's outward direction, which grows to both sides.
+    fixtures = [outward(3, 0.42, side * STEP) for side in (-1, 0, 1, -2, 2, -3)][:num_stacks]
+    radius = RADIUS if num_stacks <= 3 else WIDE_RADIUS  # in a long row, a base is often lowered next to a stack
     for k, (gx, gy) in enumerate(fixtures):
         for level, part in enumerate(("base", "middle", "top")):
             sx, sy = bins[part][k]
-            _block(scene, (sx, sy, BLOCK_Z), (gx, gy, BLOCK_Z + level * BLOCK_SIZE))
-    for i in range(4):
-        _parking(scene, *outward(i, 0.42, 0.32))
+            _block(scene, (sx, sy, BLOCK_Z), (gx, gy, BLOCK_Z + level * BLOCK_SIZE), radius)
+    for i in used:  # an arm with feeders at its side has the free spot between itself and the station
+        _parking(scene, *(outward(i, 0.42, 0.32) if i or num_arms == 4 else (corners[0][0], corners[0][1] + 0.45)))
     return scene

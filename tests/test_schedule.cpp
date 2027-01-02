@@ -316,10 +316,17 @@ TEST_CASE("Lazy-DaSH solves small scenes end to end, verified on meshes") {
              << ", h-v " << s.hv << ", waits " << s.timing_fixes << ", ARC " << s.arc_repairs
              << ", mesh conflicts " << s.mesh_conflicts << "\n  H_T " << s.ht_vertices << "/" << s.ht_arcs
              << ", H_M " << s.hm_vertices << "/" << s.hm_arcs << ", roadmap vertices " << s.roadmap_vertices
-             << "\n  clocks: task " << s.task_query << " s, conflicts " << s.task_conflicts << " s, motion "
-             << s.motion_query << " s, resolution " << s.conflict_resolution << " s, total " << s.total
-             << " s\n" << log);
+             << "\n  clocks: construction " << s.task_construction << " s task, " << s.motion_construction
+             << " s motion, query " << s.task_query << " s task, " << s.motion_query << " s motion, task conflicts "
+             << s.task_conflicts << " s, resolution " << s.conflict_resolution << " s (" << s.scene_checks
+             << " s of it against the scene), total " << s.total << " s\n" << log);
         REQUIRE(result.success);
+        // No time counts twice, and collision checks do not count as motion query.
+        CHECK(s.task_construction + s.motion_construction + s.task_query + s.motion_query + s.task_conflicts +
+                  s.conflict_resolution <= s.total);
+        CHECK(s.motion_query > 0.0);
+        CHECK(s.motion_query < s.scene_checks);
+        CHECK(s.scene_checks < s.conflict_resolution);
         // The arms' paths once more on meshes, all at once. Hands may touch: they hand blocks over.
         const MeshVerifier mesh(scene);
         const BodyModels models(scene);

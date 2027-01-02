@@ -45,6 +45,8 @@ def scene_data(path: Path):
     doc = json.loads(path.read_text())
     ld = doc["lazydash"]
     s = ld["stats"]
+    if "scene_check_time" not in s:
+        raise SystemExit(f"{path} is from an older lazydash_solve: run experiments/make_videos.sh again")
     arms = [r["name"] for r in doc["robots"] if r.get("robot_type") == "ur5e_hande"]
     timeline = [[e["robot"], round(e["start"] / STEPS_PER_SECOND, 3), round(e["end"] / STEPS_PER_SECOND, 3),
                  e["kind"], e["action"], e["object"], int(e["holding"]), e["step"]] for e in ld["timeline"]]
@@ -56,9 +58,10 @@ def scene_data(path: Path):
         "planning_s": s["planning_time"],
         "transitions": sum(1 for t in steps if t.startswith(("pick", "place", "handover"))),
         "handovers": sum(1 for t in steps if t.startswith("handover")),
-        "stats": {k: s[k] for k in ("task_query_time", "task_conflict_time", "motion_query_time",
-                                    "conflict_resolution_time", "task_constraints", "motion_constraints",
-                                    "outer_iterations", "hh_conflicts", "hv_conflicts", "move_outs")},
+        "stats": {k: s[k] for k in ("task_construction_time", "task_query_time", "task_conflict_time",
+                                    "motion_construction_time", "motion_query_time", "conflict_resolution_time",
+                                    "task_constraints", "motion_constraints", "outer_iterations", "hh_conflicts",
+                                    "hv_conflicts", "move_outs")},
         "timeline": timeline,
     }
 

@@ -194,10 +194,10 @@ const SERIES = [
   ["paper", "paper", "var(--series-paper)", "5 4"],
 ];
 const LAYERS = [
-  ["task_query_time", "1 task query", "var(--layer-1)"],
-  ["task_conflict_time", "2 task conflicts", "var(--layer-2)"],
-  ["motion_query_time", "3 motion", "var(--layer-3)"],
-  ["conflict_resolution_time", "4 conflict resolution", "var(--layer-4)"],
+  [["task_construction_time", "task_query_time"], "1 task query", "var(--layer-1)"],
+  [["task_conflict_time"], "2 task conflicts", "var(--layer-2)"],
+  [["motion_construction_time", "motion_query_time"], "3 motion query", "var(--layer-3)"],
+  [["conflict_resolution_time"], "4 conflict resolution", "var(--layer-4)"],
 ];
 
 let DATA, current, makespan = 1, playhead;
@@ -251,9 +251,10 @@ function render(fam, v) {
     ["Constraints", `${r.stats.task_constraints} <small>task</small> ${r.stats.motion_constraints} <small>motion</small>`],
   ];
   $("tiles").innerHTML = tiles.map(([k, val]) => `<div class="tile"><span class="k">${k}</span><span class="v">${val}</span></div>`).join("");
-  const total = LAYERS.reduce((s, [k]) => s + r.stats[k], 0) || 1;
-  $("lbar").innerHTML = LAYERS.map(([k, , c]) => `<span style="flex:${r.stats[k] / total};background:${c}" title="${k}"></span>`).join("");
-  $("lkey").innerHTML = LAYERS.map(([k, label, c]) => `<span><i style="background:${c}"></i>${label} ${fmt(r.stats[k])} s</span>`).join("");
+  const layers = LAYERS.map(([keys, label, c]) => [keys.reduce((s, k) => s + r.stats[k], 0), label, c]);
+  const total = layers.reduce((s, [v]) => s + v, 0) || 1;
+  $("lbar").innerHTML = layers.map(([v, label, c]) => `<span style="flex:${v / total};background:${c}" title="${label}"></span>`).join("");
+  $("lkey").innerHTML = layers.map(([v, label, c]) => `<span><i style="background:${c}"></i>${label} ${v < 0.1 ? `${fmt(1000 * v)} ms` : `${fmt(v)} s`}</span>`).join("");
   drawGantt(r);
   drawPlots(v.results);
   drawTable(v.results);

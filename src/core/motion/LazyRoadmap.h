@@ -61,6 +61,10 @@ public:
     int numEdges() const { return static_cast<int>(edges_.size()); }
     /// Edges checked so far.
     int numChecked() const;
+    /// Seconds that queries have spent on new samples, and on checking the motions they found. The RRT
+    /// rung counts as checking, which is nearly all it does.
+    double samplingTime() const { return sampling_time_; }
+    double checkTime() const { return check_time_; }
     const comotion::RobotModel &model() const { return *model_; }
 
 private:
@@ -94,6 +98,7 @@ private:
     std::mt19937_64 rng_;
     RoadmapParams params_;
     double scale_ = 1.0;
+    double sampling_time_ = 0.0, check_time_ = 0.0;
 
     std::vector<Config> vertices_;
     std::vector<std::vector<int>> adjacency_; // vertex -> edge ids

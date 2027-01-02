@@ -27,7 +27,7 @@ struct LazyDashParams {
     bool verbose = false;            // stream progress to stderr
 };
 
-/// Statistics of a run; per-layer clocks in seconds.
+/// Statistics of a run; clocks in seconds.
 struct LazyDashStats {
     int outer_iterations = 0, inner_iterations = 0;
     int task_constraints = 0, tentative_lifted = 0, motion_constraints = 0;
@@ -38,7 +38,10 @@ struct LazyDashStats {
     int hm_vertices = 0, hm_arcs = 0;      // H_M of the final S_T
     std::size_t roadmap_vertices = 0;
     int hh = 0, hv = 0, timing_fixes = 0, arc_repairs = 0, mesh_conflicts = 0;
-    double task_query = 0, task_conflicts = 0, motion_query = 0, conflict_resolution = 0;
+    double task_construction = 0, motion_construction = 0; // H_T; the lazy roadmaps
+    double task_query = 0, motion_query = 0;               // the searches in them, without collision checks
+    double task_conflicts = 0, conflict_resolution = 0;
+    double scene_checks = 0; // in conflict_resolution: checking the motions found against the scene
     double total = 0;
     std::size_t makespan = 0;              // timesteps
 };

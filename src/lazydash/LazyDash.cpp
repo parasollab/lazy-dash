@@ -35,17 +35,17 @@ LazyDashResult LazyDash::solve() {
     LazyDashResult result;
     result.resolution = params_.resolution;
     auto &stats = result.stats;
+    const BodyModels models(scene_);
 
     // Layer 1 representation: H_T (capability-only closure).
     auto t = Clock::now();
-    const BodyModels models(scene_);
     const Capabilities caps(scene_, scene_.makeArms());
     TaskHypergraph hg = TaskHypergraph::build(caps);
     TaskHeuristic h(hg);
     DurationParams duration_params = params_.durations;
     duration_params.vmax = params_.vmax;
     const TransitionDuration durations(caps, hg, duration_params);
-    stats.task_query += since(t);
+    stats.task_construction += since(t);
     stats.ht_vertices = hg.graph().numVertices();
     stats.ht_arcs = hg.graph().numArcs();
 
@@ -53,7 +53,13 @@ LazyDashResult LazyDash::solve() {
     TransitionSampler sampler(hg, caps, models, mesh, params_.seed);
     TaskConflictDetection layer2(hg, sampler, models);
     MotionQuery layer3(hg, models, mesh, params_.roadmap, params_.seed);
-    layer2.prefer([&](const TransitionAnchors &a) { return layer3.connects(a); });
+    double layer3_time = 0; // also within layer 2, which asks it what is connected
+    layer2.prefer([&](const TransitionAnchors &a) {
+        const auto t_connects = Clock::now();
+        const bool connected = layer3.connects(a);
+        layer3_time += since(t_connects);
+        return connected;
+    });
 
     TaskConstraints ct;
     MotionConstraints cm;
@@ -222,6 +228,14 @@ LazyDashResult LazyDash::solve() {
         if (params_.verbose)
             std::cerr << "[" << since(t_start) << " s] " << what << std::endl;
     };
+    const auto finish = [&] {
+        stats.motion_construction = layer3.constructionTime();
+        stats.scene_checks = layer3.checkTime();
+        stats.motion_query = layer3_time - stats.motion_construction - stats.scene_checks;
+        stats.conflict_resolution += stats.scene_checks;
+        stats.motion_constraints = static_cast<int>(cm.size());
+        stats.total = since(t_start);
+    };
 
     for (int outer = 0; outer < params_.max_outer && !out_of_time(); ++outer) {
         ++stats.outer_iterations;
@@ -231,6 +245,8 @@ LazyDashResult LazyDash::solve() {
         if (expandTaskSpace(ct.all(), false))
             progress("outer " + std::to_string(outer) + ": task space expanded (" +
                      std::to_string(stats.move_outs) + " move-outs)");
+        stats.task_construction += since(t);
+        t = Clock::now();
         TaskQuery search(hg, h, durations);
         TaskQueryBudget query_budget = task_budget;
         query_budget.time_limit = std::min(query_budget.time_limit, params_.time_limit - since(t_start));
@@ -255,11 +271,11 @@ LazyDashResult LazyDash::solve() {
             grew = expandTaskSpace(fresh, true) ||
                    ((fresh.empty() || !lifts) && expandTaskSpace(ct.all(), true)) || grew;
             fresh.clear();
-            stats.task_query += since(t);
+            stats.task_construction += since(t);
             const bool lifted = lifts && lift();
             t = Clock::now();
             grew = expandForStranded(search.banned(), !lifted && !grew) || grew;
-            stats.task_query += since(t);
+            stats.task_construction += since(t);
             if (lifts || grew || spent)
                 continue;
             result.failure = "H_T exhausted under C_T";
@@ -270,11 +286,12 @@ LazyDashResult LazyDash::solve() {
 
         // Layer 2: task conflict detection.
         t = Clock::now();
+        const double layer3_before = layer3_time;
         const auto l2 = layer2.run(*st);
         for (int arc : l2.changed)
             cm.dropAnchoredBy(arc);
         result.log.insert(result.log.end(), l2.log.begin(), l2.log.end());
-        stats.task_conflicts += since(t);
+        stats.task_conflicts += since(t) - (layer3_time - layer3_before);
         progress("  layer 2: " + std::to_string(l2.constraints.size()) + " constraints, " +
                  std::to_string(l2.resamples) + " resamples, " + std::to_string(since(t)) + " s");
         if (!l2.valid()) {
@@ -295,7 +312,7 @@ LazyDashResult LazyDash::solve() {
             ++stats.inner_iterations;
             t = Clock::now();
             auto l3 = layer3.plan(*st, l2, cm);
-            stats.motion_query += since(t);
+            layer3_time += since(t);
             progress("  inner " + std::to_string(inner) + ": layer 3 " + (l3.schedule ? "S_M" : "failed") + " (" +
                      std::to_string(l3.stats.queries) + " queries, " + std::to_string(l3.stats.seconds) + " s)");
             stats.roadmap_vertices = layer3.roadmapVertices();
@@ -309,8 +326,7 @@ LazyDashResult LazyDash::solve() {
                     ++stats.known_failure_repeats;
                     if (ct.numTentative() == 0) {
                         result.failure = "layer 3 repeats a known failure";
-                        stats.motion_constraints = static_cast<int>(cm.size());
-                        stats.total = since(t_start);
+                        finish();
                         return result;
                     }
                     lift();
@@ -364,8 +380,7 @@ LazyDashResult LazyDash::solve() {
                                                s.seg.kind == MotionSegment::Kind::Stage, action, t.object,
                                                s.seg.holding_grasp >= 0, s.seg.step});
                 }
-                stats.motion_constraints = static_cast<int>(cm.size());
-                stats.total = since(t_start);
+                finish();
                 return result;
             }
             previous.emplace(schedule);
@@ -402,8 +417,7 @@ LazyDashResult LazyDash::solve() {
                     ++stats.known_failure_repeats;
                     if (ct.numTentative() == 0) {
                         result.failure = "layer 4 repeats a known failure";
-                        stats.motion_constraints = static_cast<int>(cm.size());
-                        stats.total = since(t_start);
+                        finish();
                         return result;
                     }
                     lift();
@@ -414,8 +428,7 @@ LazyDashResult LazyDash::solve() {
     }
     if (result.failure.empty())
         result.failure = out_of_time() ? "time limit" : "iteration budget";
-    stats.motion_constraints = static_cast<int>(cm.size());
-    stats.total = since(t_start);
+    finish();
     return result;
 }
 

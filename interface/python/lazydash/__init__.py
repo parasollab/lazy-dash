@@ -40,5 +40,5 @@ else:
 
 
 def stats(result) -> dict:
-    """The run's statistics (stage clocks named as in the paper's runs)."""
+    """The run's statistics, with the clocks of LazyDashStats (src/lazydash/LazyDash.h) in seconds."""
     return json.loads(result.stats_json)

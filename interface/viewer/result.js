@@ -17,19 +17,19 @@ const trailFull = new THREE.Line(new THREE.BufferGeometry(),
 const trailPast = new THREE.Line(new THREE.BufferGeometry(), view.theme(new THREE.LineBasicMaterial({ depthTest: false }), "--accent"));
 for (const l of [trailFull, trailPast]) { l.renderOrder = 5; l.userData.nopick = true; l.visible = false; view.scene.add(l); }
 
-// Where the planning time goes: statistic, label, colour. DaSH's stages take the colours of their
+// Where the planning time goes: statistics, label, colour. DaSH's stages take the colours of their
 // counterparts.
 const LAZYDASH_TIMES = [
-  ["task_query_time", "1 task query", "var(--layer-1)"],
-  ["task_conflict_time", "2 task conflicts", "var(--layer-2)"],
-  ["motion_query_time", "3 motion query", "var(--layer-3)"],
-  ["conflict_resolution_time", "4 conflict resolution", "var(--layer-4)"],
+  [["task_construction_time", "task_query_time"], "1 task query", "var(--layer-1)"],
+  [["task_conflict_time"], "2 task conflicts", "var(--layer-2)"],
+  [["motion_construction_time", "motion_query_time"], "3 motion query", "var(--layer-3)"],
+  [["conflict_resolution_time"], "4 conflict resolution", "var(--layer-4)"],
 ];
 const DASH_TIMES = [
-  ["query_time", "task query", "var(--layer-1)"],
-  ["expansion_time", "expansion", "var(--layer-2)"],
-  ["construction_time", "construction", "var(--layer-3)"],
-  ["conflict_resolution_time", "conflict resolution", "var(--layer-4)"],
+  [["query_time"], "task query", "var(--layer-1)"],
+  [["expansion_time"], "expansion", "var(--layer-2)"],
+  [["construction_time"], "construction", "var(--layer-3)"],
+  [["conflict_resolution_time"], "conflict resolution", "var(--layer-4)"],
 ];
 const opts = { model: "mesh", scenery: "boxes" };
 let R = null;            // the loaded result, prepared
@@ -120,6 +120,7 @@ async function buildScene(frame) {
   R.blocks.forEach((b, i) => {
     const size = b.size || Array(3).fill(2 * (b.raw.robot_radius || 0.033) / Math.sqrt(3));
     b.mesh = blockMesh(i, size);
+    b.rest0 = rpyQuaternion(b.rpy);
     b.mesh.userData.pick = { label: b.raw.name };
     content.add(b.mesh);
     for (const [k, g] of (objs[i]?.goals || []).entries()) {
@@ -189,8 +190,7 @@ function holdSegments() {
       if (last && last.robot === e.robot) last.t1 = Math.max(last.t1, e.end * R.res); // the same hand keeps it
       else segs.push({ robot: e.robot, t0: e.start * R.res, t1: e.end * R.res });
     }
-    let w = rpyQuaternion(b.rpy);
-    b.rest0 = w.clone();
+    let w = b.rest0;
     for (const s of segs) {
       const arm = R.arms[s.robot];
       if (!arm?.grip) continue;
@@ -289,8 +289,9 @@ function renderStats() {
   const steps = plan.filter(t => /^(pick|place|handover)\b/.test(t));
   const hand = steps.filter(t => t.startsWith("handover")).length;
   const planner = s.planner || "lazy-dash", dash = planner.endsWith("mm-dash");
-  const times = dash ? DASH_TIMES : LAZYDASH_TIMES;
-  const total = times.reduce((a, [k]) => a + (s[k] || 0), 0) || 1;
+  const times = (dash ? DASH_TIMES : LAZYDASH_TIMES).map(([keys, ...t]) => [keys.reduce((a, k) => a + (s[k] || 0), 0), ...t]);
+  if (!dash && s.scene_check_time == null) times[2][1] += " with checks"; // as older versions counted
+  const total = times.reduce((a, [v]) => a + v, 0) || 1;
   const box = $("stats");
   box.innerHTML = "";
   box.append(
@@ -313,8 +314,9 @@ function renderStats() {
         row("Tree vertices, modes", `${s.tree_vertices}, ${s.modes}`))));
   box.append(
     h("div", {}, h("span", { class: "k" }, dash ? "Planning time" : "Planning time by layer"),
-      h("div", { class: "lbar" }, ...times.map(([k, , c]) => h("span", { style: `flex:${(s[k] || 0) / total};background:${c}`, title: k }))),
-      h("div", { class: "lkey" }, ...times.map(([k, label, c]) => h("span", {}, h("span", {}, h("i", { style: `background:${c}` }), label), h("b", {}, `${fmt(s[k], 2)} s`))))),
+      h("div", { class: "lbar" }, ...times.map(([v, label, c]) => h("span", { style: `flex:${v / total};background:${c}`, title: label }))),
+      h("div", { class: "lkey" }, ...times.map(([v, label, c]) => h("span", {}, h("span", {}, h("i", { style: `background:${c}` }), label),
+        h("b", {}, v < 0.1 ? `${fmt(1000 * v)} ms` : `${fmt(v, 2)} s`))))),
     h("div", {}, h("span", { class: "k" }, "Representations"),
       h("div", { class: "lkey" },
         row("H_T vertices, hyperarcs", `${s.ht_vertices ?? "-"}, ${s.ht_hyperarcs ?? "-"}`),

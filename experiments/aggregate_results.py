@@ -17,7 +17,7 @@ from compare_lazydash_paper import OURS_PER_PAPER_STEP, mean_interval, paper_row
 from families import FAMILIES, family_of
 from run_trials import ROOT, read_runs
 
-FORMAT = "lazydash.results/2"  # as in results.js
+FORMAT = "lazydash.results/3"  # as in results.js
 
 # Metric -> summed keys, for the paper's runs (experiments/data/paper_runs.csv) and for ours. A planner
 # without some of the keys has no curve for that metric.
@@ -27,7 +27,8 @@ PAPER_KEYS = {
     "hmv": ["hm_vertices"], "hme": ["hm_hyperarcs"], "makespan": ["makespan"],
 }
 OUR_KEYS = {
-    "total": ["planning_time"], "task": ["task_query_time", "task_conflict_time"], "motion": ["motion_query_time"],
+    "total": ["planning_time"], "task": ["task_construction_time", "task_query_time"],
+    "motion": ["motion_construction_time", "motion_query_time"], "task_conflict": ["task_conflict_time"],
     "conflict": ["conflict_resolution_time"], "htv": ["ht_vertices"], "hte": ["ht_hyperarcs"],
     "hmv": ["hm_vertices"], "hme": ["hm_hyperarcs"], "makespan": ["makespan"],
 }
@@ -66,11 +67,16 @@ def point(objects, rows, ok, keys, scale=None):
 
 def load_trials(path: Path):
     """(family, objects) -> runs."""
-    out = defaultdict(list)
+    out, older = defaultdict(list), 0
     for r in read_runs(path):
+        if "motion_query_time" in r and "scene_check_time" not in r:  # has collision checks in the motion query
+            r = {k: v for k, v in r.items() if k == "planning_time" or not k.endswith("_time")}
+            older += 1
         key = (r["family"], r["objects"]) if "family" in r else family_of(r["scene"])
         if key:
             out[key].append(r)
+    if older:
+        print(f"{path}: {older} runs are from an older lazydash_solve, whose stages differ: no curves by stage for them")
     return out
 
 

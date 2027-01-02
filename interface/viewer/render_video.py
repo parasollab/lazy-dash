@@ -12,6 +12,7 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -217,7 +218,7 @@ def main():
     urdfs = {t: Urdf(MODELS / t / f"{t}.urdf") for t in {a["robot_type"] for a in arms}}
     scene = pyrender.Scene(bg_color=[0.97, 0.97, 0.96, 1.0], ambient_light=[0.55, 0.55, 0.55])
 
-    # Scenery: the boxes the scene approximated, else its primitives.
+    # Scenery: the boxes the scene approximated, and the obstacles that no box covers, such as a pillar.
     boxes = scene_doc["lazydash"].get("approximations", [])
     pts = [np.array(a["base_pose"]["position"]) for a in arms]  # floor extent
     # Camera framing: the arms' working volume, the blocks and the non-table scenery.
@@ -225,33 +226,35 @@ def main():
     for a in arms:
         b = np.array(a["base_pose"]["position"])
         frame += [b + [dx, dy, dz] for dx in (-0.6, 0.6) for dy in (-0.6, 0.6) for dz in (0.0, 0.9)]
-    if boxes:
-        for b in boxes:
-            lo, hi = np.array(b["box"]["min"]), np.array(b["box"]["max"])
-            m = trimesh.creation.box(hi - lo, transform((lo + hi) / 2))
-            thin = min(hi - lo) < 0.1 and (hi - lo)[2] > 0.2
-            # Walls and other upright scenery see-through, so the arms behind stay visible.
-            color = [0.55, 0.65, 0.78, 0.55] if thin else [0.93, 0.89, 0.82, 1.0]
-            scene.add(pyrender.Mesh.from_trimesh(m, material=pyrender.MetallicRoughnessMaterial(
-                baseColorFactor=color, roughnessFactor=0.9, alphaMode="BLEND" if thin else "OPAQUE")))
-            pts += [lo, hi]
-            if "note" not in b:  # not a slab
-                frame += [lo, hi]
-    else:
-        for o in scene_doc.get("obstacles", []):
-            c = np.array(o["center"])
-            if o["type"] == "sphere":
-                m = trimesh.creation.icosphere(radius=o["radius"])
-                m.apply_translation(c)
-            else:
-                m = trimesh.creation.cylinder(radius=o["radius"], height=2 * o["half_height"])
-                z = np.array(o.get("axis", [0, 0, 1]), float)
-                rot = trimesh.geometry.align_vectors([0, 0, 1], z)
-                m.apply_transform(rot)
-                m.apply_translation(c)
-            scene.add(pyrender.Mesh.from_trimesh(m, material=pyrender.MetallicRoughnessMaterial(
-                baseColorFactor=[0.8, 0.72, 0.6, 1.0])))
-            pts.append(c)
+
+    def add_scenery(mesh, slab, **options):
+        # Walls and other upright scenery see-through, so the arms behind stay visible.
+        scene.add(pyrender.Mesh.from_trimesh(mesh, material=pyrender.MetallicRoughnessMaterial(
+            baseColorFactor=[0.93, 0.89, 0.82, 1.0] if slab else [0.55, 0.65, 0.78, 0.55], roughnessFactor=0.9,
+            alphaMode="OPAQUE" if slab else "BLEND"), **options))
+
+    for b in boxes:
+        lo, hi = np.array(b["box"]["min"]), np.array(b["box"]["max"])
+        add_scenery(trimesh.creation.box(hi - lo, transform((lo + hi) / 2)), not (min(hi - lo) < 0.1 and (hi - lo)[2] > 0.2))
+        pts += [lo, hi]
+        if "note" not in b:  # not a slab
+            frame += [lo, hi]
+    for o in scene_doc.get("obstacles", []):
+        if any(re.fullmatch(re.escape(b["label"]) + r"(_\d+)?", o.get("id", "")) for b in boxes):
+            continue
+        c = np.array(o["center"], float)
+        if o["type"] == "sphere":
+            m, slab = trimesh.creation.icosphere(radius=o["radius"]), True
+        else:
+            axis = np.array(o.get("axis", [0, 0, 1]), float)
+            m = trimesh.creation.cylinder(radius=o["radius"], height=2 * o["half_height"], sections=64)
+            m.apply_transform(trimesh.geometry.align_vectors([0, 0, 1], axis))
+            slab = abs(axis[2]) > 0.99 and 2 * o["half_height"] < o["radius"]
+        m.apply_translation(c)
+        add_scenery(m, slab, smooth=o["type"] == "sphere")
+        pts.append(c)
+        if not slab:
+            frame += list(m.bounds)
 
     # Floor: at z = 0, or just below the top of a deck that lies there.
     ground = min([0.0] + [b["box"]["max"][2] - 0.01 for b in boxes])

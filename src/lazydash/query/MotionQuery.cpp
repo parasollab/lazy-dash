@@ -27,6 +27,7 @@ MotionQuery::MotionQuery(const TaskHypergraph &hg, const BodyModels &models,
 LazyRoadmap &MotionQuery::roadmap(int robot, int grasp) {
     auto &slot = roadmaps_[{robot, grasp}];
     if (!slot) {
+        const auto t0 = std::chrono::steady_clock::now();
         const auto &spec = models_.scene().arms[static_cast<std::size_t>(robot)];
         std::shared_ptr<const comotion::RobotModel> planning =
             grasp < 0 ? std::shared_ptr<const comotion::RobotModel>(models_.arm(robot)) : models_.holding(robot, grasp);
@@ -36,6 +37,7 @@ LazyRoadmap &MotionQuery::roadmap(int robot, int grasp) {
                                              spec.upper, seed_ * 1000003ull + robot * 97ull + (grasp + 1),
                                              params_);
         slot->setBudgetScale(scale_);
+        creation_time_ += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     }
     return *slot;
 }
@@ -66,6 +68,20 @@ std::size_t MotionQuery::roadmapVertices() const {
     for (const auto &[key, rm] : roadmaps_)
         n += static_cast<std::size_t>(rm->numVertices());
     return n;
+}
+
+double MotionQuery::constructionTime() const {
+    double t = creation_time_;
+    for (const auto &[key, rm] : roadmaps_)
+        t += rm->samplingTime();
+    return t;
+}
+
+double MotionQuery::checkTime() const {
+    double t = 0.0;
+    for (const auto &[key, rm] : roadmaps_)
+        t += rm->checkTime();
+    return t;
 }
 
 MotionQuery::Precedence MotionQuery::precedence(const TaskSchedule &st) {

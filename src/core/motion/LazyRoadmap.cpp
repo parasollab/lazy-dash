@@ -19,6 +19,17 @@ double seconds(Clock::time_point since) {
     return std::chrono::duration<double>(Clock::now() - since).count();
 }
 
+/// Adds the time it lives to a clock.
+class Timer {
+public:
+    explicit Timer(double &clock) : clock_(clock) {}
+    ~Timer() { clock_ += seconds(start_); }
+
+private:
+    double &clock_;
+    const Clock::time_point start_ = Clock::now();
+};
+
 } // namespace
 
 LazyRoadmap::LazyRoadmap(std::shared_ptr<const comotion::RobotModel> model,
@@ -219,7 +230,9 @@ std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Confi
                                                  const std::vector<comotion::ObstacleSphere> &extra,
                                                  bool repair) {
     const auto t0 = Clock::now();
-    if (!configValid(from, extra) || !configValid(to, extra))
+    const bool valid_ends = configValid(from, extra) && configValid(to, extra);
+    check_time_ += seconds(t0);
+    if (!valid_ends)
         return std::nullopt;
     int s = findVertex(from), g = findVertex(to);
     if (s < 0)
@@ -242,6 +255,7 @@ std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Confi
         extra_checked.resize(edges_.size(), 0);
         const auto vertex_path = shortestPath(s, g, blocked);
         if (vertex_path) {
+            const Timer timer(check_time_);
             bool valid = true;
             // Rung 1: validate the candidate's edges lazily, sphere level first.
             for (std::size_t i = 0; i + 1 < vertex_path->size() && valid; ++i) {
@@ -283,6 +297,7 @@ std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Confi
         if (!repair)
             break;
         if (round < rounds) {
+            const Timer timer(sampling_time_);
             ++round;
             Config q;
             if (trouble.empty()) // nothing invalidated yet: sample along the straight line
@@ -303,6 +318,7 @@ std::optional<comotion::Path> LazyRoadmap::query(const Config &from, const Confi
             continue;
         }
         if (!rrt_tried) {
+            const Timer timer(check_time_);
             rrt_tried = true;
             if (auto path = rrt(from, to, extra)) {
                 std::vector<int> ids{s};

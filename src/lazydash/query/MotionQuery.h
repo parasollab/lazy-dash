@@ -50,6 +50,9 @@ public:
 
     /// Total roadmap vertices (representation size, for lifting tentative C_T).
     std::size_t roadmapVertices() const;
+    /// Seconds spent on building the roadmaps, and on checking the motions found in them.
+    double constructionTime() const;
+    double checkTime() const;
     LazyRoadmap &roadmap(int robot, int grasp);
     /// Grow every roadmap query budget (on lifts of tentative C_T).
     void setBudgetScale(double scale);
@@ -70,6 +73,7 @@ private:
     comotion::CollisionChecker scene_spheres_;
     std::map<std::pair<int, int>, std::unique_ptr<LazyRoadmap>> roadmaps_;
     double scale_ = 1.0;
+    double creation_time_ = 0.0; // of the roadmaps, before queries add samples
     // (robot, grasp, from, to, region) -> path; reusable since static validity never changes.
     std::map<std::vector<long long>, comotion::Path> query_cache_;
 };

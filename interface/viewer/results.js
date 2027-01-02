@@ -11,7 +11,7 @@ const VIEWS = [
 ];
 const TIME_COLS = [
   ["(1) task and motion planning (s)", [["task", "task", true], ["motion", "motion", false]]],
-  ["(2) conflict resolution (s)", [["conflict", null, false]]],
+  ["(2) conflict detection and resolution (s)", [["task_conflict", "task", true], ["conflict", "motion", false]]],
   ["(3) total (s)", [["total", null, false]]],
 ];
 const SIZE_COLS = [
@@ -26,7 +26,7 @@ try { const v = (location.hash || "").slice(1); if (VIEWS.some(([k]) => k === v)
 function load(text, name, path) {
   let d;
   try { d = JSON.parse(text); } catch (e) { return flash(`Not JSON: ${e.message}`); }
-  if (d.format !== "lazydash.results/2" || !Array.isArray(d.families)) return flash("Not a results.json of this version: make it with experiments/aggregate_results.py.");
+  if (d.format !== "lazydash.results/3" || !Array.isArray(d.families)) return flash("Not a results.json of this version: make it with experiments/aggregate_results.py.");
   DATA = d;
   hidden.series.clear();
   hidden.families.clear();
@@ -142,8 +142,8 @@ function render() {
   main.replaceChildren();
   if (!DATA) return;
   if (!visibleSeries().length || !visibleFamilies().length) return main.append(h("p", { class: "empty" }, "Select at least one series and one scene."));
-  const dash = DATA.series.some(s => s.label.includes("MM-DaSH")) ? " DaSH plans every motion first (solid) and then searches them for a plan (dashed)." : "";
-  if (view === "times") gridView(main, TIME_COLS, `Planning time by stage, as in the paper's Fig. 8. ${MEAN}. Log y shared across a row. In (1) dashed is task planning and solid is motion planning, for every series.${dash}`);
+  const dash = DATA.series.some(s => s.label.includes("MM-DaSH")) ? " DaSH checks every motion first (solid) and then searches them for a plan (dashed)." : "";
+  if (view === "times") gridView(main, TIME_COLS, `Planning time by stage, as in the paper's Fig. 8. ${MEAN}. Log y shared across a row. In (1) and (2) dashed is task and solid is motion, for every series. Lazy-DaSH's collision checks of motions count as conflict resolution.${dash}`);
   else if (view === "sizes") gridView(main, SIZE_COLS, `Representation sizes, as in the paper's Fig. 7. ${MEAN}. Log y shared across a row.`);
   else if (view === "success") wrapView(main, "success", { y: [0, 105], unit: "%", digits: 0 }, "Share of runs solved within the time limit.");
   else if (view === "makespan") wrapView(main, "makespan", { unit: "", digits: 0 }, `Makespan in the paper's timesteps (ours divided by ${DATA.paper_step}). ${MEAN}.`);
